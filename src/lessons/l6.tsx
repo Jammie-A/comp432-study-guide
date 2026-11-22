@@ -1,0 +1,707 @@
+import { Callout, CodeWalk, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
+import { PyCell } from "../components/PyCell";
+import { BPTTWidget } from "../widgets/l6";
+import { Lecture } from "./types";
+
+const t = String.raw;
+const py = String.raw;
+
+export const lecture6: Lecture = {
+  id: "l6",
+  number: 6,
+  title: "Recurrent neural networks",
+  sections: [
+    {
+      id: "sequences",
+      title: "Sequences, and why a network needs a memory",
+      summary: "Data that arrive one element at a time: reuse one network at every step and give it a state that summarizes the past.",
+      body: () => (
+        <>
+          <H>Why it matters</H>
+          <p>
+            A lot of real data is a <strong>sequence</strong> <M>{t`\mathbf x_1, \mathbf x_2, \dots, \mathbf x_T`}</M>: audio
+            samples, stock prices, video frames, the words of a sentence, the letters of DNA. Each element{" "}
+            <M>{t`\mathbf x_t\in\mathbb R^D`}</M> is a vector (one audio sample, one frame, four EEG channels). Two things make
+            sequences special: their <strong>length T changes</strong> from example to example, and the <strong>order matters</strong>{" "}
+            ("dog bites man" is not "man bites dog").
+          </p>
+          <H>Three lectures, three data shapes</H>
+          <p>
+            Each architecture builds in what we know about the data. That built-in assumption is called the{" "}
+            <strong>inductive bias</strong>.
+          </p>
+          <Table
+            head={["Lecture", "Model", "Input", "What it assumes"]}
+            rows={[
+              ["4", "MLP", <>a vector of fixed size <M>{t`\mathbf x\in\mathbb R^D`}</M></>, "every input feeds every unit; nothing about order"],
+              ["5", "CNN", "a grid (image) of any size", "nearby pixels belong together; the same pattern can appear anywhere (shared filter)"],
+              ["6", "RNN", "a sequence of any length", "elements arrive one at a time; what matters from the past fits in a memory"],
+            ]}
+          />
+          <H>Why not just use a CNN?</H>
+          <p>
+            A 1-D CNN can slide over a sequence, but each output only sees its <strong>receptive field</strong>: a window of a few
+            steps. That is fine for local patterns, but some signals need <strong>long-term dependencies</strong> (the subject at the
+            start of a long sentence decides the verb at the end). Wiring all past inputs into each output would need new weights
+            for every length T. The fix: <strong>reuse one network at every step and give it a memory</strong>.
+          </p>
+          <H>The recurrence</H>
+          <Formula
+            sheet="no"
+            plain="The new state is a learned function of the current input and the previous state. The state starts at zero."
+            tex={t`\mathbf h_t = f(\mathbf x_t, \mathbf h_{t-1};\ \boldsymbol\theta),\qquad \mathbf h_0 = \mathbf 0`}
+            symbols={[
+              [t`\mathbf x_t\in\mathbb R^D`, "the current observation (element t of the sequence)"],
+              [t`\mathbf h_{t-1}\in\mathbb R^H`, "the previous state: a summary of everything seen so far (the memory)"],
+              [t`\mathbf h_t\in\mathbb R^H`, "the updated state (also called the hidden state)"],
+              [t`f,\ \boldsymbol\theta`, "one small network and its parameters, the SAME at every step"],
+              [t`H`, "the state size, a hyperparameter you choose"],
+            ]}
+          />
+          <p>
+            <strong>Unfolding</strong> the recurrence means drawing one copy of <M>f</M> per time step:
+          </p>
+          <MB>{t`\mathbf h_0 \xrightarrow{f(\mathbf x_1)} \mathbf h_1 \xrightarrow{f(\mathbf x_2)} \mathbf h_2 \xrightarrow{f(\mathbf x_3)} \cdots \xrightarrow{f(\mathbf x_T)} \mathbf h_T`}</MB>
+          <p>
+            Unfolded, an RNN looks like a T-layer network, one layer per step, except that <strong>every layer has the same weights</strong>.
+            This is <strong>weight sharing</strong> again: a CNN shares a small filter over positions; an RNN shares a whole network over
+            time. It lets the model spot a pattern wherever it occurs ("in 2009" at the start or at the end of a sentence) and makes the
+            parameter count independent of T.
+          </p>
+          <Callout kind="intuition">
+            Think of reading a sentence word by word with a notepad. At every word you update your notes using only the new word and
+            your old notes. You never re-read the sentence. <M>{t`\mathbf h_t`}</M> is the notepad, <M>f</M> is your note-taking rule,
+            and you use the same rule for every word.
+          </Callout>
+          <Think q="An RNN processes a sequence of length T = 10 and then one of length T = 1000. How many parameters does it use in each case?">
+            The same number. <M>{t`\boldsymbol\theta`}</M> is shared across steps; a longer sequence only means more applications of{" "}
+            <M>f</M>, not more weights. (An MLP on the whole sequence would need an input layer of size T·D, a different network per
+            length.)
+          </Think>
+          <Think q="Why can't the output at step t depend on x_{t+1} in a (one-directional) RNN?">
+            <M>{t`\mathbf h_t`}</M> is computed from <M>{t`\mathbf x_1,\dots,\mathbf x_t`}</M> only; <M>{t`\mathbf x_{t+1}`}</M> has not
+            been read yet. That is exactly right for prediction tasks (stock prices, auto-complete), where the future is unknown. When the
+            whole input is known in advance, a bidirectional RNN can also look ahead (see "Bidirectional, stacked, variable lengths").
+          </Think>
+          <Slides lecture={6} pages="10–14" />
+        </>
+      ),
+    },
+    {
+      id: "vanilla-rnn",
+      title: "The vanilla RNN: equation, shapes, by hand",
+      summary: "h_t = tanh(W_in x_t + W_hh h_{t−1} + b): three numbers by hand, the shapes, and how PyTorch counts its parameters.",
+      body: () => (
+        <>
+          <H>The equation, decoded</H>
+          <Formula
+            sheet="no"
+            title="Vanilla (Elman) RNN"
+            plain="Transform the current input linearly, transform the previous state linearly, add them and a bias, and squash the sum with tanh."
+            tex={t`\mathbf h_t = \tanh\!\left(\mathbf W^{(\text{in})}\mathbf x_t + \mathbf W^{(\text{hh})}\mathbf h_{t-1} + \mathbf b\right)`}
+            symbols={[
+              [t`\mathbf W^{(\text{in})}\in\mathbb R^{H\times D}`, "input-to-hidden weights: turns the D input numbers into H numbers"],
+              [t`\mathbf W^{(\text{hh})}\in\mathbb R^{H\times H}`, "hidden-to-hidden weights: how the old state feeds the new one (the recurrent weights)"],
+              [t`\mathbf b\in\mathbb R^{H}`, "bias"],
+              [t`\tanh`, "the non-linearity, applied entry by entry; keeps every state entry in (−1, 1). ReLU is also possible."],
+            ]}
+          />
+          <p>
+            It is one hidden layer of an MLP (Lecture 4) whose input is the pair <M>{t`(\mathbf x_t, \mathbf h_{t-1})`}</M>. The only new
+            thing is that its output is fed back in at the next step.
+          </p>
+          <H>Worked example: three steps by hand</H>
+          <Steps
+            title="Scalar RNN (D = H = 1): w_in = 1, w_hh = 0.5, b = 0, input x = (1, 0, −1)"
+            steps={[
+              { title: "Start", body: <p><M>{t`h_0 = 0`}</M>. The rule: <M>{t`h_t = \tanh(1\cdot x_t + 0.5\cdot h_{t-1})`}</M>.</p> },
+              { title: "Step 1, x₁ = 1", body: <MB>{t`h_1 = \tanh(1 + 0.5\cdot 0) = \tanh(1) = 0.7616`}</MB> },
+              { title: "Step 2, x₂ = 0: the input is silent, the memory speaks", body: <><MB>{t`h_2 = \tanh(0 + 0.5\cdot 0.7616) = \tanh(0.3808) = 0.3634`}</MB><p>Nothing came in, yet <M>{t`h_2 \neq 0`}</M>: the state remembers step 1, weakened by <M>{t`w_{hh} = 0.5`}</M> and the tanh.</p></> },
+              { title: "Step 3, x₃ = −1", body: <MB>{t`h_3 = \tanh(-1 + 0.5\cdot 0.3634) = \tanh(-0.8183) = -0.6741`}</MB> },
+              { title: "Read it", body: <p>Without the memory term, <M>{t`h_3`}</M> would be <M>{t`\tanh(-1) = -0.7616`}</M>. The past (the earlier +1) pulled it up to −0.6741. Each step back, its influence is multiplied by about <M>{t`w_{hh}\cdot\tanh'`}</M>: that is why old inputs fade.</p> },
+            ]}
+          />
+          <PyCell
+            title="The same three steps, and a vector RNN, in NumPy"
+            code={py`
+import numpy as np
+
+# scalar: the worked example
+h = 0.0
+for x in [1, 0, -1]:
+    h = np.tanh(1 * x + 0.5 * h)
+    print(round(h, 4))
+
+# vector version: N sequences at once, as in PyTorch
+rng = np.random.default_rng(0)
+N, T, D, H = 2, 5, 3, 4
+X = rng.normal(size=(N, T, D))
+W_in = rng.normal(size=(H, D)) * 0.5
+W_hh = rng.normal(size=(H, H)) * 0.5
+b = np.zeros(H)
+h = np.zeros((N, H))                      # h_0 = 0, one row per sequence
+for t in range(T):
+    h = np.tanh(X[:, t] @ W_in.T + h @ W_hh.T + b)   # (N, D)@(D, H) + (N, H)@(H, H)
+print(h.shape)                            # the last state of each sequence
+`}
+          />
+          <p className="muted">Try it: set <code>0.5 * h</code> to <code>0 * h</code>. The RNN forgets everything and each output only depends on its own input.</p>
+          <H>Shapes in a minibatch</H>
+          <Table
+            head={["Tensor", "Shape", "Meaning"]}
+            rows={[
+              [<code>X</code>, "(N, T, D)", "N sequences, T steps, D features per step (batch_first=True)"],
+              [<code>X[:, t]</code>, "(N, D)", "the t-th element of every sequence"],
+              [<code>h</code>, "(N, H)", "one state per sequence"],
+              [<code>X[:, t] @ W_in.T</code>, "(N, D)·(D, H) = (N, H)", <>rows are examples, so the math's <M>{t`\mathbf W\mathbf x`}</M> becomes <code>x @ W.T</code></>],
+              [<code>states</code>, "(N, T, H)", "all states h₁…h_T, returned by rnn(X)"],
+              [<code>h_T</code>, "(1, N, H)", "only the last state; the leading 1 is the number of layers × directions"],
+            ]}
+          />
+          <H>The slide's PyTorch code, line by line</H>
+          <CodeWalk
+            title="Writing out what torch.nn.RNN computes"
+            code={py`
+N, T = 32, 10                          # sequences, length
+D, H = 4, 16                           # input, state size
+X = torch.randn(N, T, D)               # N fake sequences
+rnn = torch.nn.RNN(D, H, batch_first=True)
+W_in = rnn.weight_ih_l0                # (H, D)
+W_hh = rnn.weight_hh_l0                # (H, H)
+b = rnn.bias_ih_l0 + rnn.bias_hh_l0    # PyTorch splits b in two
+h = torch.zeros(N, H)                  # h_0 = 0, one row per sequence
+for t in range(T):
+    h = torch.tanh(X[:, t] @ W_in.T + h @ W_hh.T + b)
+states, h_T = rnn(X)                   # (N, T, H) and (1, N, H)
+torch.allclose(h, h_T[0])              # True: the same loop, in one call
+`}
+            steps={[
+              { line: [1, 3], say: <>A fake minibatch: 32 sequences of 10 steps, 4 numbers per step.</>, vars: [["X.shape", "(32, 10, 4)"]] },
+              { line: 4, say: <>Creates the RNN layer with random weights. <code>batch_first=True</code> says the batch dimension N comes first in X; without it PyTorch expects (T, N, D).</> },
+              { line: [5, 6], say: <>The two weight matrices, with the shapes of the formula. <code>_l0</code> means "layer 0" (the first layer of a possibly stacked RNN).</>, vars: [["W_in.shape", "(16, 4)"], ["W_hh.shape", "(16, 16)"]] },
+              { line: 7, say: <>PyTorch keeps <strong>two</strong> bias vectors, one per matrix. Only their sum matters, so they act like one <M>{t`\mathbf b`}</M>, but both count as parameters.</>, vars: [["b.shape", "(16,)"]] },
+              { line: 8, say: <>The initial state <M>{t`\mathbf h_0 = \mathbf 0`}</M>, one row per sequence.</>, vars: [["h.shape", "(32, 16)"]] },
+              { line: [9, 10], say: <>The recurrence, one step per loop iteration. The same <code>W_in</code>, <code>W_hh</code>, <code>b</code> every time: weight sharing. The steps must run in order, because step t needs <code>h</code> from step t − 1.</>, vars: [["h.shape after the loop", "(32, 16): h_10"]] },
+              { line: 11, say: <>The built-in layer does the whole loop. It returns <strong>all</strong> states (for many-to-many tasks) and the <strong>last</strong> one (for many-to-one).</>, vars: [["states.shape", "(32, 10, 16)"], ["h_T.shape", "(1, 32, 16)"]] },
+              { line: 12, say: <>Our loop and the built-in agree. <code>h_T[0]</code> drops the leading "layers" dimension. Note also <code>states[:, -1]</code> equals <code>h_T[0]</code>.</>, vars: [["result", "True"]] },
+            ]}
+          />
+          <H>Counting parameters</H>
+          <Formula
+            sheet="no"
+            plain="Two weight matrices plus PyTorch's two bias vectors. The count does not depend on the sequence length T or on N."
+            tex={t`P_{\text{RNN}} = \underbrace{HD}_{\mathbf W^{(\text{in})}} + \underbrace{H^2}_{\mathbf W^{(\text{hh})}} + \underbrace{2H}_{\text{two biases in PyTorch}}`}
+            symbols={[
+              [t`D`, "input size per step"],
+              [t`H`, "state size"],
+            ]}
+          />
+          <Steps
+            title="torch.nn.RNN(4, 16): how many parameters?"
+            steps={[
+              { title: "Input weights", body: <MB>{t`H\cdot D = 16\cdot 4 = 64`}</MB> },
+              { title: "Recurrent weights", body: <MB>{t`H\cdot H = 16\cdot 16 = 256`}</MB> },
+              { title: "Biases (PyTorch keeps two)", body: <MB>{t`2H = 32`}</MB> },
+              { title: "Total", body: <><MB>{t`64 + 256 + 32 = 352`}</MB><p>Checked with <code>sum(p.numel() for p in torch.nn.RNN(4, 16).parameters())</code>. The math's single <M>{t`\mathbf b`}</M> would give 336; exam questions about PyTorch code count what PyTorch stores.</p></> },
+            ]}
+          />
+          <Callout kind="mistake">
+            Forgetting the <M>{t`H^2`}</M> term. The recurrent matrix is usually the biggest part: for <code>RNN(1, 32)</code> it is 1024
+            of the 1120 parameters.
+          </Callout>
+          <Think q="What happens to h_t if W_hh = 0?">
+            <M>{t`\mathbf h_t = \tanh(\mathbf W^{(\text{in})}\mathbf x_t + \mathbf b)`}</M>: the state depends only on the current input.
+            The RNN becomes an MLP applied to every step separately, with no memory at all.
+          </Think>
+          <Think q="Why tanh rather than no activation at all?">
+            Without it, <M>{t`\mathbf h_T`}</M> would be a linear function of the inputs (a sum of <M>{t`(\mathbf W^{(\text{hh})})^k\mathbf W^{(\text{in})}\mathbf x_t`}</M>),
+            and repeated multiplication by <M>{t`\mathbf W^{(\text{hh})}`}</M> could grow without bound. tanh adds the non-linearity
+            (Lecture 4) and keeps every entry in (−1, 1).
+          </Think>
+          <Slides lecture={6} pages="14–15" />
+        </>
+      ),
+    },
+    {
+      id: "tasks",
+      title: "Many-to-one, many-to-many, sequence-to-sequence",
+      summary: "Which states feed the output: only the last (classification), every one (a prediction per step), or a second RNN (another length).",
+      body: () => (
+        <>
+          <H>Why it matters</H>
+          <p>
+            The RNN produces a state at every step. What the task needs decides which states you use and where the loss goes. Exam
+            questions often show a task and ask for the right shape or the right line of code.
+          </p>
+          <Table
+            head={["Problem type", "Output", "Loss", "Examples"]}
+            rows={[
+              [<strong>Many-to-one</strong>, <>one prediction <M>{t`\hat y = f_{\text{out}}(\mathbf h_T)`}</M> from the last state</>, "one loss (CCE, MSE)", "sentiment of a review, speaker identification, genre of a song, language of a text"],
+              [<strong>Many-to-many</strong>, <>a prediction <M>{t`\hat y_t = f_{\text{out}}(\mathbf h_t)`}</M> at every step</>, <><M>{t`J = \frac1T\sum_t J_t`}</M>, the average of the per-step losses</>, "next-word prediction (language modeling), stock tomorrow, tagging each word"],
+              [<strong>Sequence-to-sequence</strong>, "an output sequence of a different length S ≠ T", "a loss per output step", "translation, speech recognition"],
+            ]}
+          />
+          <p>
+            <M>{t`f_{\text{out}}`}</M> is a small output model on top of a state, typically one <code>Linear(H, K)</code> layer giving K
+            logits. The <strong>same</strong> <M>{t`f_{\text{out}}`}</M> is used at every step in the many-to-many case.
+          </p>
+          <Callout kind="intuition">
+            Language modeling, "predict the next word from the history", is a many-to-many task. It is the training objective behind
+            today's large language models: the target sequence is the input sequence shifted by one step.
+          </Callout>
+          <H>The two cases in PyTorch</H>
+          <CodeWalk
+            title="One head, two ways to use it"
+            code={py`
+states, h_T = rnn(X)                       # (N, T, H) and (1, N, H)
+head = torch.nn.Linear(H, K)               # f_out: (.., H) -> (.., K)
+loss_fn = torch.nn.CrossEntropyLoss()
+# many-to-one, y has shape (N,)
+logits = head(states[:, -1])               # (N, K): from the last state
+loss = loss_fn(logits, y)
+# many-to-many, Y has shape (N, T)
+logits = head(states)                      # (N, T, K): one prediction per step
+loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
+`}
+            steps={[
+              { line: 1, say: <>All states and the last one.</>, vars: [["states", "(N, T, H)"], ["h_T", "(1, N, H)"]] },
+              { line: 2, say: <>A <code>Linear</code> layer acts on the <strong>last</strong> dimension only, whatever comes before it. So the same head works on (N, H) and on (N, T, H).</> },
+              { line: 5, say: <><code>states[:, -1]</code> picks step T for every sequence: the last state, the same numbers as <code>h_T[0]</code>.</>, vars: [["states[:, -1]", "(N, H)"], ["logits", "(N, K)"]] },
+              { line: 6, say: <>Ordinary classification: logits (N, K) and integer labels (N,).</> },
+              { line: 8, say: <>The head on every state at once: K scores per step.</>, vars: [["logits", "(N, T, K)"]] },
+              { line: 9, say: <><code>CrossEntropyLoss</code> expects the <strong>class dimension second</strong>: (N, K, T) against targets (N, T). <code>transpose(1, 2)</code> swaps axes 1 and 2. It then averages over all N·T predictions.</>, vars: [["logits.transpose(1, 2)", "(N, K, T)"]] },
+            ]}
+          />
+          <Callout kind="mistake">
+            Passing (N, T, K) logits straight to <code>CrossEntropyLoss</code> with (N, T) targets raises a shape error, because it reads
+            dimension 1 (here T) as the classes. Either transpose to (N, K, T) or flatten: <code>loss_fn(logits.reshape(-1, K), Y.reshape(-1))</code>.
+          </Callout>
+          <H>Sequence-to-sequence, in one picture</H>
+          <p>
+            Two RNNs: an <strong>encoder</strong> reads all T inputs; its last state (the <strong>context</strong>) starts a{" "}
+            <strong>decoder</strong>, which generates S outputs one by one. The details (when to stop, what the decoder reads, attention)
+            are in "Encoder–decoder and attention".
+          </p>
+          <Think q="Sentiment analysis of movie reviews (positive / neutral / negative). Which problem type, and what is the shape of the logits for a minibatch of 64 reviews?">
+            Many-to-one: one label per review, from the last state. Logits (64, 3).
+          </Think>
+          <Think q="A model predicts tomorrow's price after every day of a 250-day series, for 8 stocks at once. Shape of the predictions and of the loss?">
+            Many-to-many regression: predictions (8, 250, 1) from <code>Linear(H, 1)</code> on all states; MSE against the next-day
+            prices (8, 250, 1) gives one scalar, the average over all 2000 predictions.
+          </Think>
+          <Slides lecture={6} pages="16–23" />
+        </>
+      ),
+    },
+    {
+      id: "bptt",
+      title: "Backprop through time, and why the gradient vanishes",
+      summary: "BPTT is ordinary backprop on the unfolded graph: the shared weights collect one gradient term per step, and each step back multiplies by W_hh and the tanh slopes.",
+      body: () => (
+        <>
+          <H>Why it matters</H>
+          <p>
+            An unfolded RNN is a deep network whose depth is the time axis. So the two problems of Lecture 5 come back: gradients that{" "}
+            <strong>vanish</strong> (the RNN can't learn long-term dependencies, the reason it exists) or <strong>explode</strong>.
+          </p>
+          <H>BPTT is not a new algorithm</H>
+          <p>
+            <strong>Backpropagation through time</strong> (BPTT) is the backprop of Lecture 4 run on the unfolded compute graph. The only
+            new thing: <M>{t`\boldsymbol\theta`}</M> is used at every step, so its gradient is a <strong>sum of one contribution per step</strong>{" "}
+            (the multivariable chain rule adds the paths).
+          </p>
+          <Formula
+            sheet="no"
+            plain="The gradient for the shared parameters is the sum, over all steps, of what that step's copy of the cell contributes."
+            tex={t`\nabla_{\boldsymbol\theta}J = \sum_{t=1}^{T}\left(\mathbf J_{\boldsymbol\theta}\mathbf h_t\right)^{\!\top}\nabla_{\mathbf h_t}J`}
+            symbols={[
+              [t`\nabla_{\mathbf h_t}J`, "how the loss changes with state t (it collects the paths from every later step)"],
+              [t`\mathbf J_{\boldsymbol\theta}\mathbf h_t`, "the Jacobian of step t's cell alone: how h_t changes with θ, holding h_{t−1} fixed"],
+            ]}
+          />
+          <H>One step back</H>
+          <Formula
+            sheet="no"
+            plain="Going back one step multiplies the gradient by the tanh slopes and by the transposed recurrent weights."
+            tex={t`\nabla_{\mathbf h_{t-1}}J = \left(\mathbf W^{(\text{hh})}\right)^{\!\top}\operatorname{diag}\!\left(1 - \mathbf h_t\odot\mathbf h_t\right)\nabla_{\mathbf h_t}J`}
+            symbols={[
+              [t`1 - \mathbf h_t\odot\mathbf h_t`, <>tanh′ at step t, since <M>{t`\tanh'(a) = 1 - \tanh^2(a)`}</M>; each entry is in (0, 1] and near 0 when the unit saturates</>],
+              [t`\operatorname{diag}(\cdot)`, "a diagonal matrix: multiplies entry by entry"],
+              [t`(\mathbf W^{(\text{hh})})^\top`, "backprop through the linear map h_{t−1} ↦ W_hh h_{t−1} (Lecture 4: transpose)"],
+            ]}
+          />
+          <p>
+            Reaching step 1 from step T takes <strong>T − 1 such factors</strong>. Scalar case: the gradient is multiplied by{" "}
+            <M>{t`w_{hh}(1 - h_t^2)`}</M> per step. With <M>{t`|w_{hh}| \le 1`}</M> and slopes below 1, that is a number below 1, raised to
+            the power T − 1: it vanishes exponentially. With a large <M>{t`w_{hh}`}</M> it can explode instead.
+          </p>
+          <H>Worked example: BPTT on the three-step RNN</H>
+          <Steps
+            title="Same RNN as before (w_in = 1, w_hh = 0.5, x = (1, 0, −1)), loss J = h₃"
+            steps={[
+              { title: "Forward values", body: <MB>{t`h_1 = 0.7616,\quad h_2 = 0.3634,\quad h_3 = -0.6741`}</MB> },
+              { title: "tanh slopes", body: <MB>{t`1-h_1^2 = 0.4200,\quad 1-h_2^2 = 0.8679,\quad 1-h_3^2 = 0.5455`}</MB> },
+              { title: "Gradient at each state, from the back", body: <MB>{t`\frac{\partial J}{\partial h_3} = 1,\quad \frac{\partial J}{\partial h_2} = 0.5\cdot0.5455\cdot1 = 0.2728,\quad \frac{\partial J}{\partial h_1} = 0.5\cdot0.8679\cdot0.2728 = 0.1184`}</MB> },
+              { title: "One contribution per step to ∂J/∂w_hh", body: <><p>Step t contributes slope · h_{"{t−1}"} · ∂J/∂h_t (the local derivative of <M>{t`\tanh(w_{in}x_t + w_{hh}h_{t-1})`}</M> with respect to <M>{t`w_{hh}`}</M>):</p><MB>{t`\underbrace{0.42\cdot 0\cdot 0.1184}_{t=1} + \underbrace{0.8679\cdot0.7616\cdot0.2728}_{t=2} + \underbrace{0.5455\cdot0.3634\cdot1}_{t=3} = 0 + 0.1803 + 0.1982 = 0.3785`}</MB></> },
+              { title: "Read it", body: <p>The sum is the "+" in the BPTT picture: the shared weight collects a term from every copy of the cell. The early steps get the smallest share: 1 → 0.27 → 0.12, a factor of about 0.3–0.4 per step. After 20 such steps it would be about 10⁻⁹. (Checked with PyTorch autograd: 0.3785.)</p> },
+            ]}
+          />
+          <BPTTWidget />
+          <H>Fixes</H>
+          <Table
+            head={["Problem", "Fix", "Where"]}
+            rows={[
+              ["exploding gradient", "gradient clipping: rescale g to length C when ‖g‖ > C", "Lecture 5; standard for RNNs"],
+              ["vanishing gradient", "a shortcut across time steps, h_t = h_{t−1} + tanh(…), as in a ResNet", "always open: can't choose what to keep"],
+              ["vanishing gradient", <><strong>gated cells</strong> (LSTM, GRU): learned shortcuts that decide what to keep and what to write</>, "next section"],
+            ]}
+          />
+          <Callout kind="exam">
+            "Why can't a vanilla RNN learn that the label depends on the first element of a 100-step sequence?" Because the gradient from
+            the loss at step 100 to step 1 is a product of 99 factors <M>{t`\mathbf W^{(\text{hh})\top}\operatorname{diag}(1-\mathbf h_t^2)`}</M>,
+            which vanishes: the early inputs get (almost) no gradient. In the lab, the vanilla RNN's gradient at step 50 was more than 10¹⁰
+            times smaller than at step 100.
+          </Callout>
+          <Think q="Is the gradient that reaches W_hh from step 1 zero in the worked example? Why?">
+            Yes: its contribution has the factor <M>{t`h_0 = 0`}</M>. The recurrent weight only acts on the previous state, and before step 1
+            there is none. The input weight still gets a gradient from step 1 (its factor is <M>{t`x_1 = 1`}</M>).
+          </Think>
+          <Think q="Every state of an RNN is saturated (all |h_t| ≈ 1). What happens to training?">
+            All slopes <M>{t`1-h_t^2 \approx 0`}</M>, so every factor is ≈ 0 and almost no gradient flows back through time, whatever
+            <M>{t`\mathbf W^{(\text{hh})}`}</M> is. Same mechanism as saturated sigmoids in deep MLPs.
+          </Think>
+          <FromLab to="labs/vanishing-code" label="Vanishing gradients, measured">
+            The vanishing-gradients tutorial measures this: a vanilla RNN's input gradients fall by a constant factor per step and
+            underflow to 0 before step 16 of 100, while an LSTM with an open forget gate keeps them.
+          </FromLab>
+          <Slides lecture={6} pages="25–28" />
+        </>
+      ),
+    },
+    {
+      id: "gates",
+      title: "Gated cells: LSTM and GRU",
+      summary: "Learned coefficients (gates) decide how much old memory to keep and how much new input to write; the LSTM's memory path has no weights and no tanh.",
+      body: () => (
+        <>
+          <H>Why it matters</H>
+          <p>
+            A fixed shortcut <M>{t`\mathbf h_t = \mathbf h_{t-1} + \tanh(\dots)`}</M> fixes the gradient but always keeps the old state with
+            weight 1, whatever the input. We want the network to <strong>choose</strong> what to forget and what to write. That is a gated
+            cell: LSTMs were the state of the art for sequences until transformers (2017).
+          </p>
+          <H>The idea: put a learned coefficient on each term</H>
+          <Formula
+            sheet="no"
+            plain="New memory = forget gate times old memory, plus input gate times a candidate. Each gate is a sigmoid, a number between 0 and 1 per entry, computed from the input and the previous state."
+            tex={t`\underbrace{\mathbf h_t}_{\text{new memory}} = \underbrace{\mathbf f_t}_{\text{forget}}\odot\underbrace{\mathbf h_{t-1}}_{\text{old memory}} + \underbrace{\mathbf i_t}_{\text{incorporate}}\odot\underbrace{\tanh(\text{affine}(\mathbf h_{t-1}, \mathbf x_t))}_{\text{candidate}}`}
+            symbols={[
+              [t`\mathbf f_t = \sigma(\text{affine}_f(\mathbf h_{t-1}, \mathbf x_t))`, "forget gate, each entry in (0, 1); its own weights"],
+              [t`\mathbf i_t = \sigma(\text{affine}_i(\mathbf h_{t-1}, \mathbf x_t))`, "input (incorporate) gate, its own weights"],
+              [t`\odot`, "entry-by-entry product: each memory entry has its own gate value"],
+              [t`\text{affine}(\mathbf h, \mathbf x)`, <><M>{t`\mathbf W^{(\text{in})}\mathbf x + \mathbf W^{(\text{hh})}\mathbf h + \mathbf b`}</M>, a separate set of weights for each use</>],
+            ]}
+          />
+          <Table
+            head={["Gate values", "What happens"]}
+            rows={[
+              [<><M>{t`\mathbf f_t\approx 1,\ \mathbf i_t\approx 0`}</M></>, "old memory kept unchanged, as long as needed: the gradient passes through ×1"],
+              [<><M>{t`\mathbf f_t\approx 0,\ \mathbf i_t\approx 1`}</M></>, "memory overwritten by the candidate (like a vanilla RNN)"],
+              [<><M>{t`\mathbf f_t\approx 1,\ \mathbf i_t\approx 1`}</M></>, "keep and add: accumulate"],
+              [<>both ≈ 0</>, "memory erased, nothing written"],
+            ]}
+          />
+          <H>The LSTM</H>
+          <p>
+            The <strong>Long Short-Term Memory</strong> (Hochreiter & Schmidhuber, 1997) keeps two vectors per step: a{" "}
+            <strong>memory cell</strong> <M>{t`\mathbf c_t`}</M>, which lasts long, and the <strong>state</strong> <M>{t`\mathbf h_t`}</M>,
+            which is rewritten every step. A third gate, the <strong>output gate</strong>, decides which part of the memory to show as{" "}
+            <M>{t`\mathbf h_t`}</M>.
+          </p>
+          <Formula
+            sheet="no"
+            title="LSTM, one step"
+            plain="Four affine maps of (x_t, h_{t−1}): three go through a sigmoid (the gates), one through tanh (the candidate). The memory is updated with the forget and input gates; the state is the output gate times tanh of the memory."
+            tex={t`\begin{aligned}
+\mathbf f_t &= \sigma(\mathbf W^{(\text{in})}_f\mathbf x_t + \mathbf W^{(\text{hh})}_f\mathbf h_{t-1} + \mathbf b_f) && \text{forget}\\
+\mathbf i_t &= \sigma(\mathbf W^{(\text{in})}_i\mathbf x_t + \mathbf W^{(\text{hh})}_i\mathbf h_{t-1} + \mathbf b_i) && \text{input}\\
+\tilde{\mathbf c}_t &= \tanh(\mathbf W^{(\text{in})}_c\mathbf x_t + \mathbf W^{(\text{hh})}_c\mathbf h_{t-1} + \mathbf b_c) && \text{candidate}\\
+\mathbf o_t &= \sigma(\mathbf W^{(\text{in})}_o\mathbf x_t + \mathbf W^{(\text{hh})}_o\mathbf h_{t-1} + \mathbf b_o) && \text{output}\\
+\mathbf c_t &= \mathbf f_t\odot\mathbf c_{t-1} + \mathbf i_t\odot\tilde{\mathbf c}_t && \text{memory}\\
+\mathbf h_t &= \mathbf o_t\odot\tanh(\mathbf c_t) && \text{state}
+\end{aligned}`}
+            symbols={[
+              [t`\mathbf c_t\in\mathbb R^H`, "memory cell: updated only by gating and adding, no weight matrix, no tanh on its path"],
+              [t`\mathbf h_t\in\mathbb R^H`, "state, what the next step and the output head see"],
+              [t`\sigma`, "sigmoid: gate values in (0, 1)"],
+            ]}
+          />
+          <Steps
+            title="One LSTM step by hand (H = 1): c_{t−1} = 1, pre-activations z_f = 2, z_i = 0, z_c = 1, z_o = 0"
+            steps={[
+              { title: "Gates", body: <MB>{t`f = \sigma(2) = 0.8808,\quad i = \sigma(0) = 0.5,\quad o = \sigma(0) = 0.5`}</MB> },
+              { title: "Candidate", body: <MB>{t`\tilde c = \tanh(1) = 0.7616`}</MB> },
+              { title: "Memory", body: <MB>{t`c_t = 0.8808\cdot 1 + 0.5\cdot 0.7616 = 0.8808 + 0.3808 = 1.2616`}</MB> },
+              { title: "State", body: <MB>{t`h_t = 0.5\cdot\tanh(1.2616) = 0.5\cdot 0.8515 = 0.4258`}</MB> },
+              { title: "Read it", body: <p>The memory can exceed 1 (it is a sum, not squashed), while <M>{t`h_t`}</M> stays in (−1, 1). Backprop from <M>{t`c_t`}</M> to <M>{t`c_{t-1}`}</M> multiplies only by <M>{t`f = 0.88`}</M>: no weight, no tanh slope on that path.</p> },
+            ]}
+          />
+          <H>Why the memory path keeps the gradient</H>
+          <p>
+            Along the memory, <M>{t`\partial\mathbf c_t/\partial\mathbf c_{t-1} = \operatorname{diag}(\mathbf f_t)`}</M> (plus terms through
+            the gates). If the network learns <M>{t`\mathbf f_t\approx 1`}</M>, the gradient flows back almost unchanged over many steps. A
+            vanilla RNN has no such path: every step back goes through <M>{t`\mathbf W^{(\text{hh})}`}</M> and a tanh.
+          </p>
+          <Callout kind="note">
+            Initialization matters. With PyTorch's default, the forget-gate pre-activation starts near 0, so <M>{t`f = \sigma(0) = 0.5`}</M>{" "}
+            and the gradient halves every step (0.5¹⁰⁰ ≈ 8·10⁻³¹). A common trick: set the forget bias to a positive value, e.g. 3, so{" "}
+            <M>{t`f = \sigma(3) \approx 0.95`}</M> and the cell remembers by default (0.95¹⁰⁰ ≈ 0.006).
+          </Callout>
+          <H>The GRU</H>
+          <p>
+            The <strong>Gated Recurrent Unit</strong> (Cho et al., 2014) has the same idea with less machinery: no separate memory, only{" "}
+            <M>{t`\mathbf h_t`}</M>, and two gates.
+          </p>
+          <Table
+            head={["", "LSTM", "GRU"]}
+            rows={[
+              ["vectors per step", <><M>{t`\mathbf c_t`}</M> (memory) and <M>{t`\mathbf h_t`}</M> (state)</>, <>only <M>{t`\mathbf h_t`}</M></>],
+              ["gates", "forget, input, output (3) + candidate", <>update <M>{t`\mathbf z_t`}</M> (plays forget), reset <M>{t`\mathbf r_t`}</M> (how much past the candidate sees) + candidate</>],
+              ["forget vs write", "independent: f and i", <>tied: write <M>{t`1 - \mathbf z_t`}</M>, so forget as much as you write</>],
+              ["update", <><M>{t`\mathbf c_t = \mathbf f\odot\mathbf c_{t-1} + \mathbf i\odot\tilde{\mathbf c}`}</M></>, <><M>{t`\mathbf h_t = \mathbf z_t\odot\mathbf h_{t-1} + (1-\mathbf z_t)\odot\tilde{\mathbf h}_t`}</M></>],
+              ["affine maps", "4", "3"],
+              ["PyTorch", <code>torch.nn.LSTM</code>, <code>torch.nn.GRU</code>],
+              ["cost / accuracy", "more parameters", "cheaper, similar accuracy"],
+            ]}
+          />
+          <H>The LSTM in PyTorch</H>
+          <CodeWalk
+            title="The slide's LSTM loop"
+            code={py`
+lstm = torch.nn.LSTM(D, H, batch_first=True)
+W_in = lstm.weight_ih_l0                  # (4H, D): i, f, c, o stacked
+W_hh = lstm.weight_hh_l0                  # (4H, H): i, f, c, o stacked
+b = lstm.bias_ih_l0 + lstm.bias_hh_l0
+h, c = torch.zeros(N, H), torch.zeros(N, H)
+for t in range(T):
+    z = X[:, t] @ W_in.T + h @ W_hh.T + b   # (N, 4H)
+    z_i, z_f, z_c, z_o = z.chunk(4, dim=1)
+    c = z_f.sigmoid() * c + z_i.sigmoid() * z_c.tanh()
+    h = z_o.sigmoid() * torch.tanh(c)
+states, (h_T, c_T) = lstm(X)              # (N, T, H), (1, N, H), (1, N, H)
+torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
+`}
+            steps={[
+              { line: [1, 3], say: <>PyTorch stores the four affine maps as <strong>one</strong> tall matrix, the four blocks stacked in the order input, forget, cell (candidate), output.</>, vars: [["W_in", "(4H, D)"], ["W_hh", "(4H, H)"]] },
+              { line: 4, say: <>Again two bias vectors, each of length 4H.</>, vars: [["b", "(4H,)"]] },
+              { line: 5, say: <>Two initial vectors: state and memory, both zero.</> },
+              { line: 7, say: <>All four pre-activations in one matrix product (fast).</>, vars: [["z", "(N, 4H)"]] },
+              { line: 8, say: <><code>chunk(4, dim=1)</code> cuts the 4H columns into four (N, H) pieces, in the stacking order.</>, vars: [["z_i, z_f, z_c, z_o", "each (N, H)"]] },
+              { line: 9, say: <>The memory update <M>{t`\mathbf c_t = \mathbf f\odot\mathbf c_{t-1} + \mathbf i\odot\tilde{\mathbf c}`}</M>. <code>*</code> is the entry-by-entry product ⊙.</> },
+              { line: 10, say: <>The state <M>{t`\mathbf h_t = \mathbf o\odot\tanh(\mathbf c_t)`}</M>.</> },
+              { line: 11, say: <>An LSTM returns the states and a <strong>tuple</strong> (h_T, c_T). Forgetting the parentheses, <code>states, h_T = lstm(X)</code>, gives you the tuple in <code>h_T</code>.</>, vars: [["states", "(N, T, H)"], ["h_T, c_T", "(1, N, H) each"]] },
+            ]}
+          />
+          <Steps
+            title="Parameter counts, D = 4, H = 16"
+            steps={[
+              { title: "Vanilla RNN", body: <MB>{t`HD + H^2 + 2H = 64 + 256 + 32 = 352`}</MB> },
+              { title: "LSTM: four of everything", body: <MB>{t`4(HD + H^2 + 2H) = 4\cdot352 = 1408`}</MB> },
+              { title: "GRU: three of everything", body: <MB>{t`3\cdot 352 = 1056`}</MB> },
+            ]}
+          />
+          <Think q="An LSTM's forget gate is stuck at f_t = 0 for every entry and step. What does the cell become?">
+            <M>{t`\mathbf c_t = \mathbf i_t\odot\tilde{\mathbf c}_t`}</M>: the memory is rewritten from scratch every step and the old
+            memory path is cut, so the gradient can't flow along it. It behaves much like a vanilla RNN (the state still feeds the gates
+            and candidate through <M>{t`\mathbf h_{t-1}`}</M>).
+          </Think>
+          <Think q="Why is the forget gate a sigmoid and not a tanh?">
+            It is a coefficient for "how much to keep", which should be between 0 (drop) and 1 (keep). tanh would allow negative
+            values, flipping the sign of the memory.
+          </Think>
+          <Slides lecture={6} pages="27–35" />
+        </>
+      ),
+    },
+    {
+      id: "practicalities",
+      title: "Bidirectional, stacked, variable lengths",
+      summary: "Read in both directions when the whole input is known, stack layers for depth, and pad or pack sequences of different lengths.",
+      body: () => (
+        <>
+          <H>Bidirectional RNNs</H>
+          <p>
+            Some predictions need the future too: "I scream" or "ice cream"? The later sounds decide. When the whole input is known in
+            advance (translation, speech, tagging a finished sentence), run <strong>two RNNs in opposite directions</strong> and combine
+            their states per step, usually by concatenation:
+          </p>
+          <MB>{t`\mathbf h_t = [\overrightarrow{\mathbf h}_t;\ \overleftarrow{\mathbf h}_t] \in\mathbb R^{2H}\qquad\text{summary of the past; summary of the future}`}</MB>
+          <Callout kind="mistake">
+            A bidirectional model can't be used to <strong>predict the next element</strong> (stock prices, language modeling, generating
+            text). During training the backward RNN would already have read the answer, and at generation time there is no future to
+            read.
+          </Callout>
+          <H>Stacking layers</H>
+          <p>
+            A deep RNN feeds each layer's states as the inputs of the next layer. <code>rnn(X)</code> returns the{" "}
+            <strong>top layer's</strong> states, and the last state of <strong>every layer</strong>.
+          </p>
+          <Table
+            head={["Call", "states", "h_T"]}
+            rows={[
+              [<code>RNN(D, H, batch_first=True)</code>, "(N, T, H)", "(1, N, H)"],
+              [<code>LSTM(D, H, num_layers=3, batch_first=True)</code>, "(N, T, H), top layer only", "(3, N, H), one per layer (c_T has the same shape)"],
+              [<code>RNN(D, H, bidirectional=True, batch_first=True)</code>, "(N, T, 2H), both directions concatenated", "(2, N, H), one per direction"],
+            ]}
+          />
+          <p className="muted">
+            Parameter counts: a second stacked layer has input size H, not D. <code>LSTM(4, 16, num_layers=2)</code>: 1408 + 4(16·16 +
+            256 + 32) = 1408 + 2176 = 3584. A bidirectional RNN doubles the count: <code>RNN(4, 16, bidirectional=True)</code> has 704.
+          </p>
+          <H>Sequences of different lengths</H>
+          <p>
+            A minibatch tensor is rectangular, sequences are not. Three tools:
+          </p>
+          <Table
+            head={["Tool", "What it does", "Cost"]}
+            rows={[
+              [<><strong>Zero-padding</strong><br /><code>pad_sequence(seqs, batch_first=True)</code></>, "pads every sequence with zeros to the longest one in the minibatch: X has shape (N, T_max, D)", "the RNN also runs over the zeros: wasted work, and the returned h_T is the state after the zeros"],
+              [<><strong>Sorting / bucketing</strong></>, "sort by length (neighbors similar, little padding) or bucket by length and shuffle within each bucket", "sorting makes every epoch see the same minibatches; bucketing keeps some randomness"],
+              [<><strong>Packing</strong><br /><code>pack_padded_sequence(X, lengths, batch_first=True, enforce_sorted=False)</code></>, "a ragged tensor that tells the RNN each sequence's true length", "no work on zeros, and h_T is each sequence's own last state"],
+            ]}
+          />
+          <Think q="You zero-pad a minibatch and use h_T of a many-to-one classifier, without packing. What goes wrong for the short sequences?">
+            Their h_T is the state after several zero inputs: the RNN kept running on the padding, so the memory of the real input has
+            been transformed (and possibly faded) by the extra steps. Pack the sequences, or pick the state at each sequence's true last
+            step.
+          </Think>
+          <Slides lecture={6} pages="37–41" />
+        </>
+      ),
+    },
+    {
+      id: "seq2seq",
+      title: "Encoder–decoder and attention",
+      summary: "Translate one sequence into another of a different length: stop with <eos>, feed predictions back (teacher forcing in training), and attend to all encoder states instead of only the last.",
+      body: () => (
+        <>
+          <H>The setup</H>
+          <p>
+            Running example: translate "I love cats" (T = 3 words) into "J'aime les chats". An <strong>encoder</strong> RNN reads the
+            embedded input words. Its last state <M>{t`\mathbf h_3`}</M>, the <strong>context</strong>, starts a <strong>decoder</strong>{" "}
+            RNN, and at each decoder step <M>{t`f_{\text{out}}`}</M> (linear layer + softmax) predicts a word. A first version has three
+            weak spots; the lecture fixes them one by one.
+          </p>
+          <Table
+            head={["Weak spot", "Fix"]}
+            rows={[
+              ["1. The decoder can't decide when to stop: the output length is unknown in advance", <>append an <strong>end-of-sequence token</strong> ⟨eos⟩ to every training target; at inference, decode until ⟨eos⟩ appears or a maximum length</>],
+              ["2. The decoder ignores its own outputs (each word is predicted without knowing the previous one)", <>feed the previous word back as the next input, starting with a <strong>⟨bos⟩</strong> (begin) token. In training, feed the <strong>true</strong> previous words: <strong>teacher forcing</strong></>],
+              ["3. The whole input is squeezed into one vector h_T; long sentences lose their start", <><strong>attention</strong>: at every decoder step, a weighted average of <strong>all</strong> encoder states</>],
+            ]}
+          />
+          <H>Teacher forcing</H>
+          <p>
+            At inference the decoder must feed back its own (possibly wrong) predictions. During training that would make early mistakes
+            snowball and slow learning down, so we feed the true previous word instead. The decoder's input is the target sequence
+            shifted right by one, with ⟨bos⟩ in front:
+          </p>
+          <Table
+            head={["decoder step", "1", "2", "3", "4", "5"]}
+            rows={[
+              ["input (teacher forcing)", "⟨bos⟩", "J'", "aime", "les", "chats"],
+              ["target", "J'", "aime", "les", "chats", "⟨eos⟩"],
+            ]}
+          />
+          <CodeWalk
+            title="Training an encoder–decoder (slide code)"
+            code={py`
+embed = torch.nn.Embedding(K, D)                   # K words
+encoder = torch.nn.RNN(D, H, batch_first=True)
+decoder = torch.nn.RNN(D, H, batch_first=True)
+head = torch.nn.Linear(H, K)                       # a score per word
+_, h_T = encoder(embed(X))                         # X: (N, T) word ids
+bos = torch.full((N, 1), bos_id)
+Y_in = torch.cat([bos, Y[:, :-1]], dim=1)          # shifted true words
+states, _ = decoder(embed(Y_in), h_T)              # h_T: first state
+logits = head(states)                              # (N, S, K)
+loss = loss_fn(logits.transpose(1, 2), Y)          # Y: (N, S)
+loss.backward()
+optimizer.step()
+`}
+            steps={[
+              { line: 1, say: <>An <strong>embedding</strong> is a lookup table: word id k → row k, a learned vector of size D. It turns integer ids (N, T) into vectors (N, T, D).</>, vars: [["embed.weight", "(K, D)"]] },
+              { line: [2, 4], say: <>Two separate RNNs (different weights) and one output head with K scores, one per word of the vocabulary.</> },
+              { line: 5, say: <>Encode the input sentences; keep only the last state, the context.</>, vars: [["embed(X)", "(N, T, D)"], ["h_T", "(1, N, H)"]] },
+              { line: [6, 7], say: <>Build the teacher-forcing input: ⟨bos⟩ followed by the targets without their last word. <code>Y[:, :-1]</code> drops the last column; <code>torch.cat(…, dim=1)</code> glues along time.</>, vars: [["Y_in", "(N, S)"]] },
+              { line: 8, say: <>The second argument of an RNN call is the <strong>initial state</strong>: the decoder starts from the encoder's context instead of zeros.</>, vars: [["states", "(N, S, H)"]] },
+              { line: [9, 10], say: <>K scores per decoder step, then cross-entropy over all N·S predictions, with the class dimension moved to position 1.</>, vars: [["logits", "(N, S, K)"]] },
+              { line: [11, 12], say: <>One backward pass gives the gradients of all four modules (embedding, encoder, decoder, head); the error at the output reaches the encoder through h_T.</> },
+            ]}
+          />
+          <CodeWalk
+            title="Greedy decoding: generating a translation"
+            code={py`
+y, h = bos, h_T                         # <bos> and the context, one sentence
+for s in range(S_max):                  # weak spot 1: at most S_max words
+    state, h = decoder(embed(y), h)     # weak spot 2: y fed back
+    y = head(state).argmax(dim=-1)      # greedy: most likely word
+    if y == eos_id:                     # weak spot 1: stop at <eos>
+        break
+`}
+            steps={[
+              { line: 1, say: <>Start with the ⟨bos⟩ token and the encoder's context as the state.</> },
+              { line: 2, say: <>A maximum length, in case ⟨eos⟩ never comes.</> },
+              { line: 3, say: <>One decoder step on the previous word; the state <code>h</code> is carried from step to step.</> },
+              { line: 4, say: <><strong>Greedy</strong>: take the single most likely word (argmax over the K scores) and feed it back next step. No teacher here: at inference we don't know the true words.</> },
+              { line: [5, 6], say: <>Stop as soon as the model predicts ⟨eos⟩.</> },
+            ]}
+          />
+          <H>Attention: a weighted sum per step</H>
+          <p>
+            The lecture tries three ways to give the decoder access to all encoder states <M>{t`\mathbf h_1,\dots,\mathbf h_T`}</M>:
+          </p>
+          <Table
+            head={["Attempt", "Decoder input", "Problem"]}
+            rows={[
+              ["1. concatenate", <><M>{t`[\mathbf h_1;\dots;\mathbf h_T]\in\mathbb R^{TH}`}</M></>, "its size changes with T, but the decoder's input weights have a fixed shape"],
+              ["2. sum", <><M>{t`\mathbf h_1 + \dots + \mathbf h_T`}</M></>, "fixed size (progress!), but a plain sum dilutes the information"],
+              ["3. weighted sum, different at each decoder step j", <><M>{t`\sum_i a_{j,i}\mathbf h_i`}</M>, with <M>{t`a_{j,i}\ge0`}</M>, <M>{t`\sum_i a_{j,i} = 1`}</M></>, <><strong>attention</strong>: each step focuses on the inputs it needs</>],
+            ]}
+          />
+          <p>
+            The <strong>attention weights</strong> <M>{t`a_{j,i}`}</M> are scores from a small network, turned into a distribution with a
+            softmax. They learn a <strong>soft alignment</strong>: in the slide's example, "J'" puts 0.88 on "I", "aime" 0.85 on "love",
+            and both "les" and "chats" look mostly at "cats". Each row sums to 1.
+          </p>
+          <Steps
+            title="One attention step by hand: scores (2, 1, 0) for three encoder states"
+            steps={[
+              { title: "Softmax of the scores", body: <MB>{t`a = \frac{(e^2, e^1, e^0)}{e^2+e^1+e^0} = \frac{(7.389,\ 2.718,\ 1)}{11.107} = (0.665,\ 0.245,\ 0.090)`}</MB> },
+              { title: "Weighted sum of the states", body: <><p>With <M>{t`\mathbf h_1 = (1,0),\ \mathbf h_2 = (0,1),\ \mathbf h_3 = (1,1)`}</M>:</p><MB>{t`0.665\,(1,0) + 0.245\,(0,1) + 0.090\,(1,1) = (0.755,\ 0.335)`}</MB></> },
+              { title: "Read it", body: <p>The context for this step is mostly <M>{t`\mathbf h_1`}</M>. Its size is H whatever T is, and the weights change at every decoder step.</p> },
+            ]}
+          />
+          <Callout kind="intuition">
+            Attention = <strong>dynamic, learned shortcuts</strong>. Each decoder step wires its own connections to the encoder states,
+            with strengths set by the data. Bonus: every encoder state now has a short gradient path to the loss. Transformers are built
+            entirely on this idea.
+          </Callout>
+          <Think q="During training with teacher forcing the model translates well, but at inference one early wrong word ruins the rest. Why the difference?">
+            In training the decoder always saw the true previous word. At inference it sees its own predictions, and it never practised
+            recovering from its own mistakes, so an early error puts it in situations it never saw (exposure bias).
+          </Think>
+          <Think q="Why is an <eos> token needed, but not for many-to-many tasks like stock prediction?">
+            In many-to-many, there is one output per input step, so the length is known. In seq2seq the output length S is unknown in
+            advance, so the model itself must signal the end.
+          </Think>
+          <FromLab to="labs/rnn-code" label="RNNs in PyTorch, from the labs">
+            Assignment 7 trains an encoder–decoder on a copy task and a GRU with teacher forcing on sine waves, then lets it continue a
+            wave by feeding its own predictions back.
+          </FromLab>
+          <Slides lecture={6} pages="44–56" />
+        </>
+      ),
+    },
+  ],
+};

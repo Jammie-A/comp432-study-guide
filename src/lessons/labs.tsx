@@ -2,6 +2,7 @@ import { Callout, CodeWalk, FnRef, H, M, MB, MathCode, Steps, Table, Think } fro
 import { PyCell } from "../components/PyCell";
 import { Lecture } from "./types";
 import { Private } from "../private";
+import { labSections6to8 } from "./labs-6to8";
 
 const t = String.raw;
 const py = String.raw;
@@ -17,9 +18,9 @@ function Pre({ children }: { children: string }) {
 
 export const labs: Lecture = {
   id: "labs",
-  number: 6,
+  number: 20,
   title: "Code you must be able to read",
-  label: "Labs 1–5",
+  label: "Labs",
   short: "Labs",
   sections: [
     // ------------------------------------------------------------------ Python
@@ -1411,5 +1412,6 @@ print((z - z.mean(axis=0)) / z.std(axis=0))   # every entry is +-1
         </>
       ),
     },
+    ...labSections6to8,
   ],
 };

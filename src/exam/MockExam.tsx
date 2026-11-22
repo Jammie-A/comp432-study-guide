@@ -3,16 +3,20 @@ import { lectures } from "../lessons";
 import { lectureShort } from "../lessons/types";
 import { Rich } from "../quiz/Quiz";
 import { ExamQuestion, FigureId, examPool } from "./questions";
+import { examPool6to8 } from "./questions-6to8";
 import { privateExam } from "../private";
 import { allQuestions } from "../quiz/store";
 import { MCQuestion, QuizItem } from "../quiz/types";
+
+// Marks the practice-chapter questions (not a real lecture number).
+const PRACTICE = 30;
 
 // The practice track's five-option questions double as the "deep understanding" exam.
 const deepPool: ExamQuestion[] = allQuestions
   .filter((q): q is QuizItem & MCQuestion => q.lecture === "practice" && q.type === "mc" && q.options.length === 5)
   .map((q) => ({
     id: q.id,
-    lecture: 7,
+    lecture: PRACTICE,
     section: `${q.lecture}/${q.section}`,
     points: 2,
     prompt: q.prompt,
@@ -23,8 +27,8 @@ const deepPool: ExamQuestion[] = allQuestions
   }));
 
 // The public pool plus any local-only questions (see src/private.tsx).
-const pool: ExamQuestion[] = [...examPool, ...privateExam, ...deepPool];
-const examOnly = pool.filter((q) => q.lecture !== 7);
+const pool: ExamQuestion[] = [...examPool, ...examPool6to8, ...privateExam, ...deepPool];
+const examOnly = pool.filter((q) => q.lecture !== PRACTICE);
 import { ArrowsFigure, EarlyStoppingFigure, LearningRateFigure, ZigzagFigure } from "./figures";
 
 const figures: Record<FigureId, () => ReactNode> = {
@@ -34,12 +38,24 @@ const figures: Record<FigureId, () => ReactNode> = {
   zigzag: ZigzagFigure,
 };
 
-type Mode = "full" | "quick" | "samples" | "deep";
-const modeName: Record<Mode, string> = { full: "Full mock midterm", quick: "Quick practice", samples: "The 3 handout examples", deep: "Deep-understanding practice" };
+type Mode = "full" | "quick" | "samples" | "deep" | "new" | "midterm";
+const modeName: Record<Mode, string> = {
+  full: "Full mock exam (lectures 1–8)",
+  quick: "Quick practice",
+  samples: "The handout examples",
+  deep: "Deep-understanding practice",
+  new: "Lectures 6–8 only",
+  midterm: "Mock midterm (lectures 1–5)",
+};
 
-// Questions per lecture, mirroring "31 questions on lectures 1–5" plus 2 bonus.
-const FULL_PLAN: Record<number, number> = { 1: 4, 2: 7, 3: 7, 4: 6, 5: 7 };
-const QUICK_PLAN: Record<number, number> = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 };
+// Questions per lecture. The midterm had 31 questions on lectures 1–5 plus 2 bonus; the full mock keeps
+// that size and spreads it over all eight lectures (the final's exact split isn't published).
+const PLANS: Record<"full" | "quick" | "new" | "midterm", Record<number, number>> = {
+  full: { 1: 2, 2: 4, 3: 4, 4: 4, 5: 4, 6: 4, 7: 5, 8: 4 },
+  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2, 7: 2, 8: 2 },
+  new: { 6: 6, 7: 7, 8: 7 },
+  midterm: { 1: 4, 2: 7, 3: 7, 4: 6, 5: 7 },
+};
 // Real exam: 90 points of work in a 120-minute slot.
 const MINUTES_PER_POINT = 120 / 90;
 
@@ -78,12 +94,12 @@ function pick<T>(a: T[], n: number): T[] {
 function buildExam(mode: Mode): ExamQuestion[] {
   if (mode === "samples") return pool.filter((q) => q.sample);
   if (mode === "deep") return pick(deepPool, 20);
-  const plan = mode === "full" ? FULL_PLAN : QUICK_PLAN;
+  const plan = PLANS[mode];
   const main = Object.entries(plan).flatMap(([lec, n]) =>
     pick(pool.filter((q) => !q.bonus && q.lecture === +lec), n),
   );
   main.sort((a, b) => a.lecture - b.lecture);
-  return mode === "full" ? [...main, ...pick(pool.filter((q) => q.bonus), 2)] : main;
+  return mode === "full" || mode === "midterm" ? [...main, ...pick(pool.filter((q) => q.bonus), 2)] : main;
 }
 
 const byId = new Map(pool.map((q) => [q.id, q]));
@@ -183,7 +199,7 @@ export function MockExam() {
           </button>
         </div>
         <div className="eyebrow">{modeName[running.mode]}</div>
-        <h1>Midterm practice booklet</h1>
+        <h1>Exam practice booklet</h1>
         <p className="muted">
           One answer per question. Correct: +points. Wrong: −¼ of the points. Blank: 0. Your answers are saved if you leave
           this page; the timer keeps running.
@@ -204,13 +220,13 @@ export function MockExam() {
   return (
     <article>
       <div className="eyebrow">Practice</div>
-      <h1>Mock midterm</h1>
+      <h1>Mock exam</h1>
       <p className="summary">Practise under the real exam's rules, then review every answer with its explanation.</p>
       <div className="callout exam">
-        <div className="callout-label">The real midterm (from the Lecture 5 handout)</div>
+        <div className="callout-label">The exam format (the midterm's, from the Lecture 5 handout)</div>
         <ul className="tight">
-          <li>Monday 2 November, H-435, 17:45–19:45. Bring HB pencils, an eraser and photo ID.</li>
-          <li>31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5; bonus on the extra lectures.</li>
+          <li>The midterm had 31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5. Check the final's
+            date, coverage and formula sheet in its own announcement; this mock assumes the same format.</li>
           <li>Each question: text, a figure or code, <strong>five options, exactly one correct</strong>. No proofs, no code writing.</li>
           <li>Closed book, <strong>no calculator</strong>. A point is about a minute of work: 90 minutes of work in a 120-minute slot.</li>
           <li>Wrong answer: −¼ of the question's points. Blank: 0 (bonus included).</li>
@@ -227,16 +243,24 @@ export function MockExam() {
       </div>
       <div className="exam-modes">
         <button onClick={() => start("full")}>
-          <b>Full mock midterm</b>
-          <span>31 questions + 2 bonus, timed like the real exam (≈ 1.5–2 h)</span>
+          <b>Full mock exam</b>
+          <span>31 questions on lectures 1–8 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
+        </button>
+        <button onClick={() => start("new")}>
+          <b>Lectures 6–8 only</b>
+          <span>20 questions on RNNs, SVMs and kernels, ≈ 1 h</span>
         </button>
         <button onClick={() => start("quick")}>
           <b>Quick practice</b>
-          <span>10 questions, 2 per lecture, ≈ 30 min</span>
+          <span>11 questions from all lectures, ≈ 30 min</span>
+        </button>
+        <button onClick={() => start("midterm")}>
+          <b>Mock midterm</b>
+          <span>The original: 31 questions on lectures 1–5 + 2 bonus</span>
         </button>
         <button onClick={() => start("samples")}>
-          <b>The 3 handout examples</b>
-          <span>The sample questions from the slides, 8 min</span>
+          <b>The handout examples</b>
+          <span>The sample and exam-practice questions from the slides</span>
         </button>
         <button onClick={() => start("deep")}>
           <b>Deep-understanding practice</b>
@@ -352,7 +376,7 @@ function Results({ qs, answers, mode, onBack }: { qs: ExamQuestion[]; answers: R
       <div className="toggle-row">
         <button className={filter === "missed" ? "" : "off"} onClick={() => setFilter("missed")}>Review wrong & blank</button>
         <button className={filter === "all" ? "" : "off"} onClick={() => setFilter("all")}>Review all</button>
-        <button className="ghost" onClick={onBack}>Back to mock midterm</button>
+        <button className="ghost" onClick={onBack}>Back to the mock exam</button>
       </div>
       {shown.length === 0 && <p className="muted">Nothing to review — every answer was correct. 🎉</p>}
       {shown.map((q) => (
