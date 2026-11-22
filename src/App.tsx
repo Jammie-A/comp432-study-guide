@@ -80,7 +80,7 @@ export default function App() {
         </a>
         <a href="#/exam" className={"nav-quiz" + (route.lec === "exam" ? " active" : "")}>
           <span className="check">⏱</span>
-          Mock midterm (exam format)
+          Mock exam (exam format)
         </a>
         <a href="#/glossary" className={"nav-quiz" + (route.lec === "glossary" ? " active" : "")}>
           <span className="check">Aa</span>
@@ -157,15 +157,20 @@ function Home({ done }: { done: Set<string> }) {
         numbers, shows it visually, and connects each formula to the NumPy code that computes it.
       </p>
       <div className="callout exam">
-        <div className="callout-label">Midterm: Monday 2 November, H-435, 17:45–19:45</div>
+        <div className="callout-label">After the midterm: preparing for the final</div>
         <ul className="tight">
-          <li>31 multiple-choice questions (90 points) + 2 bonus, on lectures 1–5 <strong>and labs 1–5</strong>.</li>
-          <li>Every question has <strong>five options, one correct</strong>: text, a figure, or code to read. No proofs, no code writing.</li>
-          <li>Closed book, <strong>no calculator</strong>. Wrong answers cost ¼ of the points; blanks cost nothing.</li>
-          <li>The booklet's formula sheet has Lecture 3's summary table, gradient descent, SGD and momentum. Formula boxes in this app are tagged <span className="sheet-badge yes" style={{ float: "none" }}>On the formula sheet</span> or <span className="sheet-badge no" style={{ float: "none" }}>Not on the sheet: memorize</span>.</li>
+          <li><strong>New:</strong> Lecture 6 (recurrent networks), Lecture 7 (support vector machines, Lagrange and KKT) and Lecture 8
+            (kernels), plus Labs 6–8 (hyperparameter search, vanishing gradients, GPUs, RNN code, SVM code).</li>
+          <li>The midterm format: multiple choice with <strong>five options, one correct</strong>, no calculator, −¼ for a wrong answer.
+            The mock exam assumes the final works the same way; check the final's own announcement for its date, coverage and formula
+            sheet.</li>
+          <li>The instructor's advice after the midterm, where code (33%) and math by hand (30%) went worst: <strong>redo the slides'
+            hand computations on paper</strong> and <strong>predict what code prints before you run it</strong>.</li>
         </ul>
         <div style={{ marginTop: 6 }}>
-          Practise under exam conditions in the <a href="#/exam">mock midterm</a>, and drill single topics in the <a href="#/quiz">quiz</a>.
+          Start with the <a href="#/practice/midterm-review">midterm review</a> (every question type that cost the most points, solved
+          step by step), then practise in the <a href="#/exam">mock exam</a> ("Lectures 6–8 only" or the full exam) and the{" "}
+          <a href="#/quiz">quiz</a>.
         </div>
       </div>
       <div className="callout intuition">
@@ -207,7 +212,7 @@ function Home({ done }: { done: Set<string> }) {
         </div>
       ))}
       <p className="muted">
-        The "Labs 1–5" sections cover the code from the lab tutorials and assignments, since the midterm includes the labs. Each
+        The "Labs" sections cover the code from the lab tutorials and assignments, since the exams include the labs. Each
         one lists every function its code uses, with an example, and walks through the code line by line ("Next line"), showing
         the values each line produces. If Python itself is the obstacle, start with "Python you need to read the lab code".
       </p>

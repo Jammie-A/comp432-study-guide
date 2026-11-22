@@ -93,6 +93,41 @@ Notation (L1 p3): x scalar, **x** vector, **X** matrix, N examples, D features, 
 - Hierarchical features; transfer learning (feature extraction vs fine-tuning, PyTorch code); multitask learning, negative transfer (p53–56)
 - Summary table (p57)
 
+## Lecture 6 (handout-2.pdf) — Recurrent neural networks
+- p7–15: sequences; inductive bias (MLP/CNN/RNN); why not a CNN (receptive field); recurrence h_t = f(x_t, h_{t−1}; θ), unfolding, weight sharing; vanilla RNN tanh(W_in x + W_hh h + b), shapes; PyTorch loop = nn.RNN (two biases)
+- p16–23: many-to-one (head on h_T), many-to-many (J = mean of J_t, language modeling), seq2seq (encoder/decoder); CrossEntropyLoss wants (N, K, T)
+- p25–28: BPTT (sum over steps), ∇h_{t−1} = W_hhᵀ diag(1 − h²) ∇h_t, vanishing; shortcuts; learned shortcuts → gates
+- p30–35: gated update f ⊙ h + i ⊙ candidate; LSTM equations (c_t, h_t, 4 maps stacked i, f, c, o; chunk); GRU (update/reset, i = 1 − z)
+- p37–41: bidirectional, stacked (h_T: layers × N × H), padding, sorting/bucketing, packing
+- p44–55: encoder–decoder weak spots: ⟨eos⟩, feeding predictions back (⟨bos⟩, teacher forcing), bottleneck → attention (concat / sum / weighted sum), soft alignment table; training and greedy decoding code
+- Midterm questions shown on p3–6: parameter count (139), steepest-descent arrow, zero gradients from dead ReLUs, λ = 1000 polynomial fit
+
+## Lecture 7 (handout-2diff.pdf) — Support vector machines
+- p2–3: midterm statistics (median 26.4/90; figure 49%, code 33%, math 30% of points earned); advice: redo hand computations, predict code output, go to labs
+- p5: BPTT is ordinary backprop
+- p7–19: tabular data; maximum margin; support vectors; ±1 labels, separate b; z = w⊤x + b; no sigmoid
+- p20–28: w ⟂ boundary; norms; signed distance r = z/‖w‖ (derivation); margin = min y_n r_n (two failed attempts)
+- p30–38: max-min objective; why not GD; scale invariance; scale min y z = 1 → margin 1/‖w‖; monotone transforms; min ½‖w‖² s.t. y_n z ≥ 1; 1-D example (w = 1/3, b = −5/3); QP standard form
+- p40–45: Lagrange recipe and example; inequality constraints as min-max; KKT four conditions; KKT example (c = ±2)
+- p47–49: SVM Lagrangian; w = Σ a_n y_n x_n; Σ a_n y_n = 0; b = y_n − w⊤x_n; iris a ≈ 1.18
+- p52–63: soft margin, slack, C (15/24/94 support vectors), hinge loss; logistic loss with ±1 labels; comparison table
+- p67–68: exam practice: w = (0.8, −0.4), b = −0.2; slack figure question
+
+## Lecture 8 (handout-2svm.pdf) — Non-linear SVMs and kernels
+- p3: KKT as a game
+- p6–14: ellipses not separable; basis functions; learn φ (NN, non-convex) vs fix φ (SVM, convex); Cover's theorem; 1-D and ellipse lifting; QP cost O(M³)
+- p16–22: strong duality; inner minimum (w*(a), Σ a y = 0); substitution → dual; support vectors; primal vs dual table
+- p24–32: kernel trick; (x⊤x′ + 1)² = six features (proof, numeric check = 1); Gram matrix (PSD); NumPy code; memory; vectorized dual and CVXOPT P, q, G, h, A, b
+- p34–41: z(x) = Σ a_n y_n k(x_n, x) + b over support vectors; b; soft-margin dual 0 ≤ a_n ≤ C; three kinds of points
+- p43–53: Mercer; constructing kernels; linear, polynomial (M = C(D+d, d)), Gaussian (γ: 72.5/98.5/100% train, 68/100/88% val); SVC attributes; one-vs-rest, one-vs-one; NN vs SVM
+- p57–60: exam practice: γ panels, M = 10, tune γ on validation, Lagrange θ* = (5, 1), |a| = 6
+
+## Labs 6–8 tutorials (comp432/Labs)
+- Hyperparameter search: train/validate/test loop; manual sweep (U-shaped, log scale); 4 × 4 grid (best lr 0.1, H 512, 3.5%); random search (log-uniform, 16 trials, 3.2%, test 3.8%); parallel coordinates; GridSearchCV / RandomizedSearchCV / PredefinedSplit; 5-fold cross_val_score
+- Vanishing gradients: running products of random factors and matrices; DeepMLP gradient norms (sigmoid ~10⁷ gap, ReLU, batch norm flat, skips); RNN input-gradient norms, GRU/LSTM, forget bias 3
+- GPUs: device selection, warm-up, synchronize, N·W² work, when the CPU wins
+- Linear SVMs: CVXOPT P, q, G, h; hard margin infeasible on overlapping classes; SVC with C = 10/1/0.01; LinearSVM on the hinge loss with Adam (18.59 vs 18.49)
+
 ## Midterm format (handout5.pdf p61–68)
 - Mon 2 Nov, H-435, 17:45–19:45; HB pencil, eraser, photo ID; no smart devices
 - 31 questions, 90 points + 2 bonus (4 points) on extra lectures; lectures 1–5 and labs 1–5

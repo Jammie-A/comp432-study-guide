@@ -1,5 +1,6 @@
 import { MCQuestion, NumQuestion, Question, QuizKind } from "./types";
 import { practiceQuiz } from "./practice";
+import { quiz6to8 } from "./questions-6to8";
 
 const r = String.raw;
 
@@ -13,6 +14,7 @@ function num(kind: QuizKind, prompt: string, answer: number, explain: string, co
 /** Questions per section, keyed "lectureId/sectionId". */
 export const quiz: Record<string, Question[]> = {
   ...practiceQuiz,
+  ...quiz6to8,
   // ---------------- Start here ----------------
   "start/notation": [
     mc("formula", r`What does $\frac1N\sum_{n=1}^N a_n$ compute?`,

@@ -2,6 +2,7 @@ import { Callout, CodeWalk, H, M, MB, Steps, Table, Think } from "../components/
 import { PyCell } from "../components/PyCell";
 import { CapacityWidget, GD1DWidget, ValleyWidget } from "../widgets/l2";
 import { Lecture } from "./types";
+import { midtermReview, rnnSvmReasoning } from "./practice-2";
 
 const t = String.raw;
 const py = String.raw;
@@ -15,7 +16,7 @@ function Down() {
 
 export const practice: Lecture = {
   id: "practice",
-  number: 7,
+  number: 30,
   title: "Think it through: deep-understanding practice",
   label: "Practice",
   short: "Practice",
@@ -115,6 +116,7 @@ export const practice: Lecture = {
       ),
     },
     // ------------------------------------------------------------ Optimization
+    midtermReview,
     {
       id: "optimization",
       title: "What happens if… (learning rate, batch size, momentum, scaling)",
@@ -464,6 +466,7 @@ print("conv", conv, " head", head, " total", conv + head)
       ),
     },
     // ------------------------------------------------------------ Beyond the slides
+    rnnSvmReasoning,
     {
       id: "beyond",
       title: "Beyond the slides: common ML exam topics",
