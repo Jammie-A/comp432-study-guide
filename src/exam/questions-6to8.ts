@@ -1,4 +1,4 @@
-// Mock-exam questions for Lectures 6–8 and Labs 6–8, in the midterm's format: five options,
+// Mock-exam questions for Lectures 6–9 and Labs 6–8, in the midterm's format: five options,
 // exactly one correct, no calculator needed. `sample` marks the handouts' own "Exam practice" questions.
 import type { ExamQuestion } from "./questions";
 
@@ -366,6 +366,93 @@ print(gammas[scores.index(max(scores))])`,
     ],
     answer: 0,
     explain: r`The dual maximizes over $\mathbf a = (a_1,\dots,a_N)$; w is never formed, and b is recovered from a support vector afterwards.`,
+  },
+  // ---------------------------------------------------------------- Lecture 9
+  {
+    id: "l9-sample-gini", lecture: 9, section: "l9/gini", points: 2, sample: true,
+    prompt: r`A node holds 5 points of class 0 and 5 of class 1. Split 1 sends (1, 0) left and (4, 5) right, with $I_L = 0$, $I_R \approx 0.49$. Split 2 sends (4, 1) and (1, 4), with $I_L = I_R = 0.32$. Which split does the tree choose, and what is its split impurity $I$?`,
+    options: ["Split 1, I = 0", "Split 1, I ≈ 0.05", "Split 1, I ≈ 0.44", "Split 2, I = 0.32", "Split 2, I = 0.64"],
+    answer: 3,
+    explain: r`$I = \tfrac{N_L}{N}I_L + \tfrac{N_R}{N}I_R$. Split 1: $0.1\cdot0 + 0.9\cdot0.49 \approx 0.44$. Split 2: $0.5\cdot0.32 + 0.5\cdot0.32 = 0.32$, lower, so Split 2. (E) adds instead of averaging.`,
+  },
+  {
+    id: "l9-sample-regression", lecture: 9, section: "l9/regression-trees", points: 3, sample: true,
+    prompt: r`A regression tree with {{max_depth=1}} (one split) is trained on six points $(x, y)$: (1, 2), (2, 6), (3, 4), (5, 18), (6, 22), (8, 14). Then the label of the point at $x = 2$ is raised from 6 to 8, and the tree is retrained. For which inputs does its prediction change?`,
+    options: [r`only at $x = 2$`, r`for all $x \le 4$`, r`for all $x > 4$`, "for every x", "for no x"],
+    answer: 1,
+    explain: r`The split stays between 3 and 5 (threshold 4): left {2, 6, 4} → {2, 8, 4}, right {18, 22, 14}. The left leaf predicts its mean, 4 → 4.67, for its whole region; the right leaf (18) is unchanged.`,
+  },
+  {
+    id: "l9-sample-vote", lecture: 9, section: "l9/random-forests", points: 2, sample: true,
+    prompt: r`On the test set, {{tree_1}} is right on 60% of the inputs and {{tree_2}} on 80%. What is the accuracy of this majority-vote ensemble?`,
+    code: r`trees = [tree_1, tree_1, tree_2]                    # tree_1 is used twice
+votes = np.array([t.predict(X_test) for t in trees])
+y_hat = (votes.sum(axis=0) >= 2).astype(int)        # two or more of three agree`,
+    options: ["40%", "60%", "70%", "74%", "80%"],
+    answer: 1,
+    explain: r`tree_1's two votes always form a majority, so y_hat is exactly tree_1's prediction: 60%. Copies of one model make the same errors.`,
+  },
+  {
+    id: "l9-sample-adaboost", lecture: 9, section: "l9/adaboost", points: 4, sample: true,
+    prompt: r`In some round of AdaBoost, model $r$ has the weighted error $\epsilon_r = 0.1$. After the weight update and the normalization, what is the weighted error of the same model $r$ on the new weights?`,
+    options: ["0.01", "0.10", "0.20", "0.50", "0.90"],
+    answer: 3,
+    explain: r`The mistakes' weight becomes $0.1\cdot\tfrac{0.9}{0.1} = 0.9$; the correct points keep 0.9. Normalized: $0.9/1.8 = 0.5$, for any $\epsilon$.`,
+  },
+  {
+    id: "l9-gini-node", lecture: 9, section: "l9/gini", points: 2,
+    prompt: r`What is the Gini impurity of a node with 6 points of class 0 and 2 of class 1?`,
+    options: ["0.25", "0.375", "0.5", "0.75", "0.125"],
+    answer: 1,
+    explain: r`$1 - (6/8)^2 - (2/8)^2 = 1 - 0.5625 - 0.0625 = 0.375$.`,
+  },
+  {
+    id: "l9-threshold", lecture: 9, section: "l9/growing", points: 2,
+    prompt: r`A feature takes the values 1, 2, 2, 4, 7 at a node. The best candidate split is $x \le 2$. Which threshold does the CART recipe store?`,
+    options: ["2", "3", "2.5", "4", "1.5"],
+    answer: 1,
+    explain: r`Halfway between the chosen value and the next distinct value: $(2 + 4)/2 = 3$.`,
+  },
+  {
+    id: "l9-leaf-mean", lecture: 9, section: "l9/regression-trees", points: 2,
+    prompt: r`A regression tree's leaf contains the training labels 10, 20, 20, 50. What does it predict, and what is its MSE impurity?`,
+    options: ["25 and 225", "20 and 225", "25 and 150", "20 and 0", "50 and 25"],
+    answer: 0,
+    explain: r`Mean $= 100/4 = 25$. Squared deviations 225, 25, 25, 625, average $900/4 = 225$.`,
+  },
+  {
+    id: "l9-bootstrap", lecture: 9, section: "l9/random-forests", points: 2,
+    prompt: r`Which statement about a bootstrap sample of a data set with N rows is true?`,
+    options: [
+      "It has N rows, drawn with replacement: some rows repeat and others are missing",
+      "It has N/2 rows drawn without replacement",
+      "It contains every row exactly once, shuffled",
+      "It contains only the misclassified rows",
+      "It has N rows with sample weights 1/N",
+    ],
+    answer: 0,
+    explain: r`About $e^{-1}\approx37\%$ of the distinct rows are missing from each bootstrap sample, which makes the trees differ.`,
+  },
+  {
+    id: "l9-scaling", lecture: 9, section: "l9/random-forests", points: 2,
+    prompt: r`A random forest and an RBF-kernel SVM are trained on data where one feature is measured in grams instead of kilograms (×1000). Which model is affected?`,
+    options: ["only the random forest", "only the SVM", "both", "neither", "only if the forest uses bootstrap"],
+    answer: 1,
+    explain: r`Tree splits threshold one feature at a time, so rescaling just moves the threshold. The RBF kernel uses distances, which the rescaled feature now dominates.`,
+  },
+  {
+    id: "l9-say", lecture: 9, section: "l9/adaboost", points: 2,
+    prompt: r`Which weak learner gets the LARGEST amount of say $\alpha = \ln\tfrac{1-\epsilon}{\epsilon}$ in AdaBoost?`,
+    options: [r`$\epsilon = 0.45$`, r`$\epsilon = 0.5$`, r`$\epsilon = 0.3$`, r`$\epsilon = 0.1$`, r`$\epsilon = 0.9$ (its α is negative)`],
+    answer: 3,
+    explain: r`α grows as ε falls: ε = 0.1 gives $\ln 9 \approx 2.2$. ε = 0.9 gives $-\ln 9$: the same magnitude, but negative (the model is used flipped).`,
+  },
+  {
+    id: "l9-stump", lecture: 9, section: "l9/adaboost", points: 3,
+    prompt: r`AdaBoost with three stumps: $\alpha_1 = \ln 3$, $\alpha_2 = \ln 5$, $\alpha_3 = \ln 4$. For a point $x$ the stumps vote $h_1 = +1$, $h_2 = -1$, $h_3 = +1$. What is $\hat y(x)$?`,
+    options: ["+1", "−1", "0", "it depends on the sample weights", "it depends on ε₃ only"],
+    answer: 0,
+    explain: r`$\ln3 - \ln5 + \ln4 = \ln\tfrac{12}{5} > 0$, so +1. The two stumps voting +1 together have more say ($\ln 12$) than the one voting −1 ($\ln 5$).`,
   },
   // ---------------------------------------------------------------- Labs 6–8
   {

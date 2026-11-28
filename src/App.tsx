@@ -160,7 +160,8 @@ function Home({ done }: { done: Set<string> }) {
         <div className="callout-label">After the midterm: preparing for the final</div>
         <ul className="tight">
           <li><strong>New:</strong> Lecture 6 (recurrent networks), Lecture 7 (support vector machines, Lagrange and KKT) and Lecture 8
-            (kernels), plus Labs 6–8 (hyperparameter search, vanishing gradients, GPUs, RNN code, SVM code).</li>
+            (kernels), Lecture 9 (decision trees, random forests, AdaBoost), plus Labs 6–8 (hyperparameter search, vanishing gradients,
+            GPUs, RNN code, SVM code).</li>
           <li>The midterm format: multiple choice with <strong>five options, one correct</strong>, no calculator, −¼ for a wrong answer.
             The mock exam assumes the final works the same way; check the final's own announcement for its date, coverage and formula
             sheet.</li>
@@ -169,7 +170,7 @@ function Home({ done }: { done: Set<string> }) {
         </ul>
         <div style={{ marginTop: 6 }}>
           Start with the <a href="#/practice/midterm-review">midterm review</a> (every question type that cost the most points, solved
-          step by step), then practise in the <a href="#/exam">mock exam</a> ("Lectures 6–8 only" or the full exam) and the{" "}
+          step by step), then practise in the <a href="#/exam">mock exam</a> ("Lectures 6–9 only" or the full exam) and the{" "}
           <a href="#/quiz">quiz</a>.
         </div>
       </div>

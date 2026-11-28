@@ -287,3 +287,45 @@ export const rnnSvmReasoning: Section = {
     </>
   ),
 };
+
+/** What-if reasoning for Lecture 9. */
+export const treesReasoning: Section = {
+  id: "trees",
+  title: "Reasoning about trees, forests and boosting",
+  summary: "What each knob of a tree, a random forest or AdaBoost does, and the three facts behind most exam questions on them.",
+  body: () => (
+    <>
+      <H>Knobs</H>
+      <Table
+        head={["Change", "Effect", "Why"]}
+        rows={[
+          ["max_depth ↑ (or no limit)", "training accuracy ↑, overfitting risk ↑", "leaves get purer, down to one point each"],
+          ["min_samples_split ↑", "simpler tree, less overfitting", "small nodes aren't split"],
+          ["more trees R in a forest", "test error falls, then flattens; never overfits by itself", "an average of more independent votes"],
+          ["max_features smaller in a forest", "each tree worse, trees more different; the forest often better", "less correlated errors"],
+          ["no bootstrap and all features", "the forest ≈ one tree", "every tree is (almost) the same"],
+          ["AdaBoost: stumps → depth 6–9 trees", "test error ↓ (digits: 15.1% → ≈ 2%)", "stumps too weak for 10 classes"],
+          ["AdaBoost: fully grown trees", "bad (digits: 17.4%)", "no training errors left to fix after round 1"],
+          ["rescale a feature", "no change for trees and forests", "a threshold just moves"],
+        ]}
+      />
+      <H>Three facts that answer most questions</H>
+      <Steps
+        title="Remember these"
+        steps={[
+          { title: "A split is scored by size-weighted impurity", body: <MB>{t`I = \tfrac{N_L}{N}I_L + \tfrac{N_R}{N}I_R`}</MB> },
+          { title: "A leaf predicts one constant for its whole box", body: <p>Majority class (classification) or mean label (regression). Change one label in a leaf and the prediction changes everywhere in that leaf's region, nowhere else (if the split stays).</p> },
+          { title: "AdaBoost resets the last model to chance", body: <p>After the update, the last model's weighted error is exactly 0.5, so the next model must find something new. Say α = ln((1 − ε)/ε); mistakes are multiplied by (1 − ε)/ε.</p> },
+        ]}
+      />
+      <Think q="A random forest with 500 trees has a lower test error than one with 50. Will 5,000 trees overfit?">
+        No: more trees only make the vote average more stable; each tree is trained independently. The test error flattens out (it
+        just costs more time). Overfitting in forests comes from the individual trees and data, not from R.
+      </Think>
+      <Think q="Why is a single decision tree called 'high variance'?">
+        Small changes in the training data (one moved point, a tie at the root) can change the splits and the whole tree. Averaging
+        many such trees (bagging) reduces that variance.
+      </Think>
+    </>
+  ),
+};

@@ -40,20 +40,20 @@ const figures: Record<FigureId, () => ReactNode> = {
 
 type Mode = "full" | "quick" | "samples" | "deep" | "new" | "midterm";
 const modeName: Record<Mode, string> = {
-  full: "Full mock exam (lectures 1–8)",
+  full: "Full mock exam (lectures 1–9)",
   quick: "Quick practice",
   samples: "The handout examples",
   deep: "Deep-understanding practice",
-  new: "Lectures 6–8 only",
+  new: "Lectures 6–9 only",
   midterm: "Mock midterm (lectures 1–5)",
 };
 
 // Questions per lecture. The midterm had 31 questions on lectures 1–5 plus 2 bonus; the full mock keeps
 // that size and spreads it over all eight lectures (the final's exact split isn't published).
 const PLANS: Record<"full" | "quick" | "new" | "midterm", Record<number, number>> = {
-  full: { 1: 2, 2: 4, 3: 4, 4: 4, 5: 4, 6: 4, 7: 5, 8: 4 },
-  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2, 7: 2, 8: 2 },
-  new: { 6: 6, 7: 7, 8: 7 },
+  full: { 1: 2, 2: 3, 3: 4, 4: 4, 5: 4, 6: 3, 7: 4, 8: 3, 9: 4 },
+  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 2, 9: 2 },
+  new: { 6: 5, 7: 5, 8: 5, 9: 5 },
   midterm: { 1: 4, 2: 7, 3: 7, 4: 6, 5: 7 },
 };
 // Real exam: 90 points of work in a 120-minute slot.
@@ -244,15 +244,15 @@ export function MockExam() {
       <div className="exam-modes">
         <button onClick={() => start("full")}>
           <b>Full mock exam</b>
-          <span>31 questions on lectures 1–8 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
+          <span>31 questions on lectures 1–9 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
         </button>
         <button onClick={() => start("new")}>
-          <b>Lectures 6–8 only</b>
-          <span>20 questions on RNNs, SVMs and kernels, ≈ 1 h</span>
+          <b>Lectures 6–9 only</b>
+          <span>20 questions on RNNs, SVMs, kernels and trees, ≈ 1 h</span>
         </button>
         <button onClick={() => start("quick")}>
           <b>Quick practice</b>
-          <span>11 questions from all lectures, ≈ 30 min</span>
+          <span>12 questions from all lectures, ≈ 30 min</span>
         </button>
         <button onClick={() => start("midterm")}>
           <b>Mock midterm</b>

@@ -122,6 +122,16 @@ Notation (L1 p3): x scalar, **x** vector, **X** matrix, N examples, D features, 
 - p43–53: Mercer; constructing kernels; linear, polynomial (M = C(D+d, d)), Gaussian (γ: 72.5/98.5/100% train, 68/100/88% val); SVC attributes; one-vs-rest, one-vs-one; NN vs SVM
 - p57–60: exam practice: γ panels, M = 10, tune γ on validation, Lagrange θ* = (5, 1), |a| = 6
 
+## Lecture 9 (handout-2-o.pdf) — Decision trees, random forests, boosting
+- p3: kernel trick recap (1-D, (xx′ + 1)² = 49 both ways)
+- p5–12: three families linear/non-linear; trees win on tabular data; a tree as nested if-else (hiring by GPA/TOEFL); axis-aligned cuboid regions (iris 144/150); tree vs linear model (slanted line vs box); three training questions
+- p14–17: pure/impure; Gini 1 − Σ p_k² = P(y ≠ y′) (3/4, 1/4 → 0.375); weighted split score (twelve points: 0.5, 0, 0.25)
+- p19–27: threshold recipe (sort, drop the max, score 0.40/0.27/0.47, halfway 3.25); feature choice; stopping; regularization (depth 14: 94/64%, depth 5: 87/69%); the full hiring tree by hand; scikit-learn export_text
+- p29–34: regression trees (MSE impurity, mean leaf); drug dosage sweep (1525, 1292, …), 12.5 then 32.5; depth 2 vs 4; CART
+- p36–44: fragile trees; random forest (bootstrap, √D random features, vote); bagging; forest code (votes [65, 35]); digits: agreement 60% vs 71%, 2.8% vs 5.7%; tree vs forest; no normalization
+- p46–64: bagging vs boosting; AdaBoost (ε, α = ln((1−ε)/ε), weight update, sign of say-weighted vote); stumps; digits by depth (15.1%, ≈2%, 17.4%); worked example on four points (ln 3, ln 5, ln 4)
+- p68–71: exam practice: Split 2, I = 0.32; regression tree changes for all x ≤ 4; vote of [tree_1, tree_1, tree_2] = 60%; AdaBoost new error 0.5
+
 ## Labs 6–8 tutorials (comp432/Labs)
 - Hyperparameter search: train/validate/test loop; manual sweep (U-shaped, log scale); 4 × 4 grid (best lr 0.1, H 512, 3.5%); random search (log-uniform, 16 trials, 3.2%, test 3.8%); parallel coordinates; GridSearchCV / RandomizedSearchCV / PredefinedSplit; 5-fold cross_val_score
 - Vanishing gradients: running products of random factors and matrices; DeepMLP gradient norms (sigmoid ~10⁷ gap, ReLU, batch norm flat, skips); RNN input-gradient norms, GRU/LSTM, forget bias 3

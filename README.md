@@ -1,6 +1,6 @@
 # COMP 432 Study Guide
 
-An interactive study guide for COMP 432, lectures 1–8 and labs 1–8. Each section has a plain-language explanation, every formula's symbols explained (plus the formula in plain words), step-by-step worked examples and derivations, interactive visuals, and runnable Python (NumPy and scikit-learn, via Pyodide in the browser).
+An interactive study guide for COMP 432, lectures 1–9 and labs 1–8. Each section has a plain-language explanation, every formula's symbols explained (plus the formula in plain words), step-by-step worked examples and derivations, interactive visuals, and runnable Python (NumPy and scikit-learn, via Pyodide in the browser).
 
 It assumes no background in the jargon. A "Start here" chapter decodes the notation and the basic vocabulary; every section lists the terms it uses at the top (click one for its definition); and `#/glossary` has all of them, searchable.
 
@@ -8,10 +8,10 @@ The Labs track teaches the lab code itself. Each page has a table of every funct
 
 For the exams:
 
-- **Check yourself** questions at the end of every section (384 in total on the local build), mixed together on the Quiz page (`#/quiz`).
+- **Check yourself** questions at the end of every section (414 in total on the local build), mixed together on the Quiz page (`#/quiz`).
 - **Practice: think it through** (`#/practice/...`): deep-understanding training: what happens if you change a knob, predicting PyTorch results, diagnosing why a result is what it is, short math without a calculator, and topics from beyond the slides (tagged "Beyond the slides"). All PyTorch answers were checked by running the code.
 - **Midterm review** (`#/practice/midterm-review`): every midterm question type that cost the most points, solved step by step.
-- **Mock exam** (`#/exam`) in the midterm's format: five options per question, −¼ for a wrong answer, 0 for a blank, a timer, two bonus questions, and a review with explanations. Modes: the full exam over lectures 1–8, lectures 6–8 only, a quick mix, the original mock midterm (lectures 1–5), the handouts' own example and exam-practice questions, and a deep-understanding mode that draws 20 questions from the practice chapter.
+- **Mock exam** (`#/exam`) in the midterm's format: five options per question, −¼ for a wrong answer, 0 for a blank, a timer, two bonus questions, and a review with explanations. Modes: the full exam over lectures 1–9, lectures 6–9 only, a quick mix, the original mock midterm (lectures 1–5), the handouts' own example and exam-practice questions, and a deep-understanding mode that draws 20 questions from the practice chapter.
 - Formula boxes are tagged **On the formula sheet** or **Not on the sheet: memorize**, following the handout's description of the booklet.
 
 ## Run
@@ -34,7 +34,7 @@ Material close to graded lab-assignment solutions lives in `src/private/`, which
 ## Layout
 
 - `src/lessons/basics.tsx`: the "Start here" chapter (notation, vocabulary)
-- `src/lessons/l1.tsx` … `l8.tsx`: lesson content, one file per lecture (`handout.pdf` is Lecture 4, `handout5.pdf` Lecture 5, `handout-2.pdf` Lecture 6, `handout-2diff.pdf` Lecture 7, `handout-2svm.pdf` Lecture 8)
+- `src/lessons/l1.tsx` … `l9.tsx`: lesson content, one file per lecture (`handout.pdf` is Lecture 4, `handout5.pdf` Lecture 5, `handout-2.pdf` Lecture 6, `handout-2diff.pdf` Lecture 7, `handout-2svm.pdf` (= `handout-3.pdf`) Lecture 8, `handout-2-o.pdf` Lecture 9)
 - `src/glossary.ts`: the glossary terms; `src/components/terms.tsx` shows them (the per-page strip and the glossary page). Add a term there and every page that uses it lists it automatically.
 - `src/lessons/labs.tsx`: the Labs track for labs 1–5 (Python basics, NumPy, finite differences, from-scratch models and scikit-learn, PyTorch tensors and autograd, training an MLP, convolutions in code, debugging); `src/lessons/labs-6to8.tsx` adds labs 6–8 (hyperparameter search, vanishing gradients measured, GPUs, RNN code, SVM code)
 - `src/widgets/`: interactive visuals for each lecture

@@ -2,7 +2,7 @@ import { Callout, CodeWalk, H, M, MB, Steps, Table, Think } from "../components/
 import { PyCell } from "../components/PyCell";
 import { CapacityWidget, GD1DWidget, ValleyWidget } from "../widgets/l2";
 import { Lecture } from "./types";
-import { midtermReview, rnnSvmReasoning } from "./practice-2";
+import { midtermReview, rnnSvmReasoning, treesReasoning } from "./practice-2";
 
 const t = String.raw;
 const py = String.raw;
@@ -467,6 +467,7 @@ print("conv", conv, " head", head, " total", conv + head)
     },
     // ------------------------------------------------------------ Beyond the slides
     rnnSvmReasoning,
+    treesReasoning,
     {
       id: "beyond",
       title: "Beyond the slides: common ML exam topics",
