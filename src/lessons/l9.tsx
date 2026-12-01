@@ -1,4 +1,4 @@
-import { Callout, CodeWalk, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, Remember, CodeWalk, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { SplitWidget } from "../widgets/l9";
 import { Lecture } from "./types";
@@ -66,13 +66,13 @@ def hire(gpa, toefl):
             <strong>cuboids</strong> (rectangles in 2-D), each carrying its leaf's class. Iris with "petal length ≤ 2.45?" then "petal
             width ≤ 1.75?": 144 of 150 flowers correct.
           </p>
-          <Table
-            head={["True boundary", "Linear model", "Tree"]}
-            rows={[
-              ["a slanted line", "98% (one line fits it exactly)", "88% (needs a staircase of axis cuts)"],
-              ["a box (axis-aligned)", "88% (a line can't bend)", "99% (four cuts fit it exactly)"],
-            ]}
-          />
+          <p>
+            That shape decides when a tree is the right model. The lecture compares a linear model and a tree on two made-up data
+            sets. When the true boundary is a <strong>slanted line</strong>, the linear model gets 98%: one line fits it exactly.
+            The tree only gets 88%, because it can only cut horizontally or vertically and has to approximate the slant with a
+            staircase of small cuts. When the true boundary is an <strong>axis-aligned box</strong>, the roles swap: four cuts fit
+            the box exactly and the tree gets 99%, while a single line can't bend around a box and the linear model gets 88%.
+          </p>
           <Callout kind="intuition">
             Neither wins in general: lines can't bend, trees can only cut along axes. Choose by the shape you expect the boundary to
             have, or let the validation set decide.
@@ -90,6 +90,14 @@ def hire(gpa, toefl):
           <Think q="Can a depth-1 tree (a stump) on 2 features draw the diagonal boundary x₁ = x₂?">
             No: one cut is a single vertical or horizontal line. A deeper tree can only approximate the diagonal with a staircase.
           </Think>
+          <Remember
+            items={[
+              "A tree asks one yes/no question about one feature per node; each leaf predicts a class.",
+              "Each split cuts along one axis, so a tree divides the input space into boxes.",
+              "Trees fit axis-aligned boundaries well and slanted ones poorly (a staircase).",
+              "Training answers three questions per node: which feature, which threshold, when to stop.",
+            ]}
+          />
           <Slides lecture={9} pages="5–12" />
         </>
       ),
@@ -157,6 +165,13 @@ def hire(gpa, toefl):
             Otherwise a split that peels off one point into a pure child would look great although the other 99% stay mixed. Weighting
             by N_L/N and N_R/N measures the impurity of the points, not of the boxes.
           </Think>
+          <Remember
+            items={[
+              "Gini impurity: I = 1 − Σ_k p_k². 0 for a pure node, 0.5 for a 50/50 two-class node.",
+              "It is the chance that two random points from the node have different classes; for two classes, 2p(1 − p).",
+              "Score a split by I = (N_L/N)·I_L + (N_R/N)·I_R and keep the lowest.",
+            ]}
+          />
           <Slides lecture={9} pages="14–17" />
         </>
       ),
@@ -253,6 +268,14 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             Training accuracy 100% (each noisy point can get its own leaf), test accuracy noticeably lower: overfitting. Limit
             max_depth or min_samples_split, chosen on the validation set.
           </Think>
+          <Remember
+            items={[
+              "Candidate thresholds: the distinct values of the feature, minus the largest; move the winner halfway to the next value.",
+              "A single tree tries every feature and keeps the lowest impurity; ties go to the first feature.",
+              "Stop when a node is pure or no split helps; grown that far, trees overfit.",
+              "Regularize with max_depth and min_samples_split; an impure leaf predicts its majority class.",
+            ]}
+          />
           <Slides lecture={9} pages="19–27" />
         </>
       ),
@@ -327,6 +350,13 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             No: each leaf predicts an average of training labels, which lies between their min and max. Trees can't extrapolate (unlike
             a linear model).
           </Think>
+          <Remember
+            items={[
+              "Regression trees swap the impurity for the MSE around the node's mean, and a leaf predicts that mean.",
+              "Everything else (thresholds, weighted score, stopping) is unchanged: CART.",
+              "A leaf predicts one constant for its whole region, and a tree can't predict outside the range of its training labels.",
+            ]}
+          />
           <Slides lecture={9} pages="29–34" />
         </>
       ),
@@ -450,6 +480,14 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
               { title: "Answer", body: <p>(B) 60%. Voting copies of the same model adds nothing: an ensemble only helps when its members make <strong>different</strong> errors.</p> },
             ]}
           />
+          <Remember
+            items={[
+              "A single tree is fragile: small data changes can change the whole tree (high variance).",
+              "Random forest: R trees, each on a bootstrap sample (N rows drawn with replacement), each split searching a random subset of features; then vote.",
+              "Averaging helps only if the trees err differently; more trees never overfit by themselves.",
+              "No feature scaling needed: a threshold moves with the feature.",
+            ]}
+          />
           <Slides lecture={9} pages="36–44" />
         </>
       ),
@@ -473,15 +511,53 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
             so it concentrates on what the previous ones missed. At the end, all models vote, and the more accurate ones get a bigger
             say.
           </p>
+          <p>
+            Notice that the two ensembles start from opposite ends. A random forest averages <strong>strong</strong> models: fully
+            grown trees that each fit the training data well but overfit in their own way, and the vote cancels out their
+            individual quirks. Boosting adds up <strong>weak</strong> models, each only a little better than guessing, and every round
+            adds a little more of what is still missing. Bagging fixes models that vary too much; boosting fixes models that are too
+            simple. Side by side:
+          </p>
           <Table
             head={["", "Bagging / random forest", "Boosting (AdaBoost)"]}
             rows={[
-              ["training", "models independent, in parallel", "models in sequence, each depends on the previous"],
+              ["training", "models independent, in parallel", "models one after another, each depends on the previous"],
               ["each model", "strong (fully grown tree)", <>a <strong>weak learner</strong>: only slightly better than chance (often a stump)</>],
               ["data", "bootstrap samples", "all data, with sample weights that grow on mistakes"],
               ["combination", "equal votes", <>votes weighted by each model's <strong>amount of say</strong> α_r</>],
             ]}
           />
+          <H>Two design choices, before the formula</H>
+          <p>
+            AdaBoost has to answer two questions every round. Both answers use the current model's <strong>weighted error</strong> ε:
+            the total weight of the points it gets wrong. (The weights always sum to 1, so ε = 0.25 means "wrong on a quarter of the
+            weight".)
+          </p>
+          <p>
+            <strong>1. How much should the mistakes' weights grow?</strong> Too little, and the next model can simply repeat the
+            current one. Too much, and the next model ignores everything else. AdaBoost picks the factor that puts the current model
+            at exactly <strong>chance level</strong> on the new weights: it multiplies every mistake's weight by{" "}
+            <M>{t`\frac{1-\epsilon}{\epsilon}`}</M>. The mistakes' total weight ε becomes{" "}
+            <M>{t`\epsilon\cdot\frac{1-\epsilon}{\epsilon} = 1-\epsilon`}</M>, the same as the correct points' total, so after
+            renormalizing the current model is right on exactly half the weight. The next model therefore can't succeed by copying it;
+            it has to get some of the current mistakes right. (Example: ε = 0.25 → mistakes × 3, from ¼ to ¾, the same as the correct
+            ¾.)
+          </p>
+          <p>
+            <strong>2. How much say should the model get in the final vote?</strong> More for a more accurate model. AdaBoost uses
+            the logarithm of the same factor, <M>{t`\alpha = \ln\frac{1-\epsilon}{\epsilon}`}</M>: the log of the odds that the model
+            is right. It behaves the way a vote should:
+          </p>
+          <ul>
+            <li>ε = 0.5 (a coin flip): α = ln 1 = 0, no say at all;</li>
+            <li>ε → 0 (nearly perfect): α grows without limit;</li>
+            <li>ε &gt; 0.5 (worse than chance): α &lt; 0, its votes are flipped, which turns it into a better-than-chance model.</li>
+          </ul>
+          <p>
+            Log-odds are the natural unit for adding up evidence (Lecture 3's logits are log-odds too), and that's what the final
+            vote <M>{t`\sum_r\alpha_rh_r(\mathbf x)`}</M> does. The lecture states the formula without deriving it; it comes from
+            viewing AdaBoost as minimizing an exponential loss.
+          </p>
           <H>The algorithm (binary, labels ±1)</H>
           <Formula
             sheet="no"
@@ -550,7 +626,7 @@ for t, left, right in stumps:
 print("predictions:", [1 if s > 0 else -1 for s in total], " labels:", y)
 `}
           />
-          <H>Why the next model can't simply repeat the last one</H>
+          <H>Exam practice: the reset to chance, in general</H>
           <Steps
             title="Exam practice (4 points): model r has weighted error ε_r = 0.1. Its weighted error on the updated, normalized weights?"
             steps={[
@@ -580,6 +656,14 @@ print("predictions:", [1 if s > 0 else -1 for s in total], " labels:", y)
             α = ln(0.2/0.8) = −ln 4 &lt; 0: its votes count negatively, i.e. it's used flipped, which makes it a good model with 80%
             weighted accuracy.
           </Think>
+          <Remember
+            items={[
+              "Boosting trains weak learners one after another, each on weights that emphasize the previous mistakes.",
+              "Weighted error ε; mistakes × (1 − ε)/ε, which resets the last model to 50% error; then renormalize.",
+              "Amount of say α = ln((1 − ε)/ε): 0 for a coin flip, negative for worse than chance.",
+              "Predict with sign(Σ α_r h_r(x)). Stumps are the usual weak learner; fully grown trees leave nothing to fix.",
+            ]}
+          />
           <Slides lecture={9} pages="46–64, 68–71" />
         </>
       ),
