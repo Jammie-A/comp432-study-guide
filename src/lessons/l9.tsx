@@ -167,6 +167,12 @@ def hire(gpa, toefl):
       summary: "Try each distinct value as a threshold, keep the lowest impurity and move it halfway to the next value; pick the best feature; stop when pure, when nothing helps, or at a depth limit.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            The Gini impurity scores one split. To grow a tree, the algorithm must also decide which splits to try, which feature to
+            split on, and when to stop. This section is the whole training algorithm, and the worked example at the end builds the
+            lecture's hiring tree from scratch. It's a typical exam computation: practise it on paper.
+          </p>
           <H>Which thresholds to try</H>
           <p>
             τ is a real number, but only a few values make a difference. With GPAs {"{2.5, 3.0, 3.5, 4.0, 4.0}"}: x₁ ≤ 4.0 sends
@@ -189,22 +195,25 @@ def hire(gpa, toefl):
             values, the same "keep your distance" idea as the SVM's margin.
           </Callout>
           <H>Which feature, and when to stop</H>
-          <Table
-            head={["Feature choice", "Cost", "Used by"]}
-            rows={[
-              ["random: pick a feature at random", "cheap", ""],
-              ["best: the feature with the smallest I(τ*)", "thorough, expensive for large D", "a single tree"],
-              ["best from a random subset of features", "a compromise", "random forests (next sections)"],
-            ]}
-          />
-          <p>Stop splitting a node when (1) it is pure, or (2) it is impure but no split lowers I. Growing until then gives deep trees that <strong>overfit</strong>.</p>
-          <Table
-            head={["Sepal length/width on iris", "Train", "Test"]}
-            rows={[["depth 14 (grown until pure)", "94%", "64%"], ["depth 5 (stopped early)", "87%", "69%"]]}
-          />
           <p>
-            <strong>Regularization</strong>: also stop at a maximum depth (<code>max_depth</code>) or when a node has too few points
-            (<code>min_samples_split</code>). Leaves may then stay impure: each predicts its <strong>majority class</strong>.
+            Running the threshold recipe on one feature gives that feature's best split and its impurity I(τ*). With D features there
+            are three ways to choose which one to use at a node. <strong>Random:</strong> pick a feature at random and use its best
+            threshold. Cheap, but often a poor split. <strong>Best:</strong> run the recipe on every feature and keep the one with the
+            lowest I(τ*). Thorough, and what a single tree normally does, but expensive when D is large. <strong>Best of a random
+            subset:</strong> run the recipe on a few randomly chosen features and keep the best of those. A compromise, and the key
+            ingredient of random forests (two sections on).
+          </p>
+          <p>
+            A node stops being split when (1) it is pure, since there is nothing left to separate, or (2) it is impure but no split
+            lowers its impurity. If you only stop there, the tree keeps splitting until it has memorized the training data, noise
+            included, and it <strong>overfits</strong>. On iris with only the two sepal features, the tree grown until it stops has
+            depth 14, 94% training accuracy and 64% test accuracy. Stopping at depth 5 gives 87% training but 69% test: worse on the
+            training data, better on new data.
+          </p>
+          <p>
+            So we add <strong>regularization</strong> in the form of extra stopping rules: a maximum depth (<code>max_depth</code>)
+            or a minimum number of points needed to split a node (<code>min_samples_split</code>). The leaves may then stay impure,
+            and each one predicts its <strong>majority class</strong>. Both limits are hyperparameters, chosen on the validation set.
           </p>
           <H>The whole tree by hand</H>
           <Table
@@ -254,18 +263,28 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
       summary: "Same recipe for numeric labels: the impurity becomes the MSE around the node's mean, and a leaf predicts its mean.",
       body: () => (
         <>
-          <H>Two swaps</H>
-          <Table
-            head={["", "Classification", "Regression"]}
-            rows={[
-              ["node impurity", <M>{t`I_{\text{Gini}} = 1 - \sum_kP(y = k)^2`}</M>, <M>{t`I_{\text{MSE}} = \frac1N\sum_{n}(\bar y - y_n)^2`}</M>],
-              ["leaf prediction", "majority class", <>the average label, <M>{t`\hat y = \bar y`}</M></>],
-              ["unchanged", "threshold recipe, feature choice, stopping rules, weighted split score", ""],
-            ]}
-          />
+          <H>Why it matters</H>
           <p>
-            The MSE of a node is the variance of its labels: how badly the constant prediction <M>{t`\bar y`}</M> fits them (Lecture 1:
-            the mean is the best constant under the MSE).
+            Trees aren't only classifiers. When the label is a number (a price, a dose, a temperature), the same algorithm works after
+            two small changes. Regression trees are also what boosting libraries such as XGBoost are built from.
+          </p>
+          <H>Two swaps</H>
+          <p>
+            <strong>Swap 1, the impurity.</strong> "How mixed are the classes" becomes "how spread out are the numbers". A node
+            predicts one constant for all its points, and the best constant under the MSE is their mean <M>{t`\bar y`}</M> (Lecture
+            1). So a node's impurity is the MSE of that prediction, which is the variance of its labels:
+          </p>
+          <MB>{t`I_{\text{MSE}} = \frac1N\sum_{n}(\bar y - y_n)^2`}</MB>
+          <p>
+            It is 0 when all labels in the node are equal (a "pure" regression node) and large when they are spread out.
+          </p>
+          <p>
+            <strong>Swap 2, the leaf prediction.</strong> A leaf predicts the average label of its training points,{" "}
+            <M>{t`\hat y = \bar y`}</M>, instead of the majority class.
+          </p>
+          <p>
+            Everything else is unchanged: the threshold recipe, the feature choice, the stopping rules and the size-weighted split
+            score <M>{t`I = \frac{N_L}{N}I_L + \frac{N_R}{N}I_R`}</M>.
           </p>
           <H>Example: drug effectiveness vs dosage</H>
           <Table
@@ -289,13 +308,12 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             pure. Sweeping the right child (15–40) gives 1667, 1554, 822, <b>633</b>, 1287: the split dosage ≤ 30, moved halfway to
             35, <strong>dosage ≤ 32.5</strong>.
           </p>
-          <Table
-            head={["max depth", "Tree", "Prediction"]}
-            rows={[
-              ["2", "≤ 12.5 → 0; else ≤ 32.5 → mean{30, 100, 100, 50} = 70; else 0", "three flat pieces"],
-              ["4", "the middle leaf is split again at 17.5 and 27.5", "fits all 8 points exactly (overfitting risk)"],
-            ]}
-          />
+          <p>
+            With <code>max_depth=2</code> the tree stops here. Its prediction is three flat pieces: 0 for dosage ≤ 12.5, the mean of{" "}
+            {"{30, 100, 100, 50}"} = 70 for 12.5 &lt; dosage ≤ 32.5, and 0 above 32.5. That's a rough but sensible summary: the drug
+            works in the middle range. With <code>max_depth=4</code> the middle leaf is split again, at 17.5 and then at 27.5, and the
+            tree reproduces all 8 training points exactly. On 8 noisy measurements that is more likely memorizing than learning.
+          </p>
           <p>This recipe, for both kinds of trees, is called <strong>CART</strong> (Classification And Regression Trees).</p>
           <Steps
             title="Exam practice (3 points): six points (1, 2), (2, 6), (3, 4), (5, 18), (6, 22), (8, 14); a max_depth=1 regression tree. The label at x = 2 is raised from 6 to 8. Where does the prediction change?"
@@ -327,13 +345,20 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             regularizing effect.
           </p>
           <H>Making the trees different</H>
-          <Table
-            head={["Source of variation", "How"]}
-            rows={[
-              ["randomize the algorithm", <>at each node, search only a random subset of the features (typically <M>{t`\sqrt D`}</M> of the D)</>],
-              ["randomize the data", <><strong>bootstrapping</strong>: draw N rows <strong>with replacement</strong> from the N training rows. Some appear twice, others not at all; the data set keeps its size N</>],
-            ]}
-          />
+          <p>
+            Averaging only helps if the trees are different: 100 copies of the same tree vote exactly like one tree. The tree
+            algorithm is deterministic, so the same data always gives the same tree. A random forest injects randomness in two places.
+          </p>
+          <p>
+            <strong>Randomize the data: bootstrapping.</strong> Each tree gets its own training set, made by drawing N rows{" "}
+            <strong>with replacement</strong> from the N training rows. Some rows appear twice or more, others not at all, and the
+            data set keeps its size N. Each tree sees a slightly different version of the data.
+          </p>
+          <p>
+            <strong>Randomize the algorithm: random feature subsets.</strong> At every node, the tree only searches a random subset
+            of the features (typically <M>{t`\sqrt D`}</M> of the D) for the best split. A feature that would dominate every tree's
+            root is now unavailable at some nodes, so the trees are forced to try other splits.
+          </p>
           <Callout kind="note">
             Why not just subsample fewer than N points? That shrinks each tree's training set. A bootstrap sample has N points but
             leaves out about 37% of the distinct rows (a given row is missed with probability <M>{t`(1 - 1/N)^N\approx e^{-1}`}</M>).
@@ -398,10 +423,11 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
           <p className="muted">The vote count depends on the random draws (65/35 with this seed in the lecture); the conclusion, "do not hire", is the majority.</p>
           <H>Why random features help</H>
           <p>
-            On the 8 × 8 digits (64 features, 10 classes): trees that search all 64 pixels agree with each other on 71% of test images;
-            forest trees that search a random 8 agree on only 60%. Each forest tree is worse on its own, but because they{" "}
-            <strong>err differently</strong>, their vote is better: from R = 6 trees on the forest wins, 2.8% vs 5.7% test error at
-            R = 300.
+            The lecture compares two ensembles on the 8 × 8 digits (64 features, 10 classes), both with bootstrapped trees. In the
+            first, every split searches all 64 pixels; in the random forest, every split searches a random 8. Two trees of the first
+            ensemble agree on 71% of test images, two forest trees on only 60%. Each forest tree is a bit worse on its own, but
+            because the trees <strong>err differently</strong>, their mistakes cancel in the vote. From R = 6 trees on, the random
+            forest has the lower test error, and at R = 300 it is 2.8% against 5.7%.
           </p>
           <Table
             head={["", "Decision tree", "Random forest"]}
@@ -439,6 +465,13 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
             Bagging helps more, the more differently its models err. Different data, bootstrap samples, random features or different
             hyperparameters all only <em>hope</em> for uncorrelated errors. <strong>Boosting</strong> trains the models{" "}
             <strong>sequentially</strong>, each one explicitly fixing the errors of the ones before.
+          </p>
+          <p>
+            Think of studying for an exam with practice problems. After a first pass you don't re-read everything equally: you go back
+            to the problems you got wrong and spend more time on them. Boosting does the same. Every training point carries a weight,
+            the points the current model gets wrong have their weight increased, and the next model is trained on the reweighted data,
+            so it concentrates on what the previous ones missed. At the end, all models vote, and the more accurate ones get a bigger
+            say.
           </p>
           <Table
             head={["", "Bagging / random forest", "Boosting (AdaBoost)"]}
@@ -531,14 +564,14 @@ print("predictions:", [1 if s > 0 else -1 for s in total], " labels:", y)
             AdaBoost works with any weak learner (even neural networks), but the usual one is a <strong>decision stump</strong>, a tree
             with <code>max_depth=1</code> (scikit-learn's default): <code>AdaBoostClassifier(DecisionTreeClassifier(max_depth=1), n_estimators=R)</code>.
           </p>
-          <Table
-            head={["Weak learner on the digits (K = 10, 300 rounds)", "Test error"]}
-            rows={[
-              ["stumps (too weak: need > 10% accuracy with 10 classes, barely there)", "15.1%"],
-              ["trees of depth 6 to 9", "≈ 2%, better than the forest's 2.8%"],
-              ["fully grown trees (no training errors left to fix: one tree does all the work)", "17.4%"],
-            ]}
-          />
+          <p>
+            How weak should the weak learner be? The lecture tries trees of different depths on the digits (10 classes, 300 rounds).
+            A weak learner has to beat chance, which with 10 classes means more than 10% accuracy. <strong>Stumps</strong> pass, but
+            only just: one cut can't tell 10 digits apart, and the ensemble reaches 15.1% test error. <strong>Trees of depth 6 to
+            9</strong> are the sweet spot, at about 2% test error, better than the random forest's 2.8%. <strong>Fully grown
+            trees</strong> are too strong: the first tree already classifies every training point correctly, so there are no mistakes
+            left to reweight and the later rounds have nothing to fix. The ensemble is effectively one overfitted tree, at 17.4%.
+          </p>
           <Think q="A weak learner has weighted error ε = 0.5. What is its say, and what happens to the weights?">
             α = ln(0.5/0.5) = 0: it gets no say, and the mistakes are multiplied by e⁰ = 1, so the weights don't change. A model as good
             as a coin flip contributes nothing.

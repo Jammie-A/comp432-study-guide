@@ -31,14 +31,18 @@ export const lecture7: Lecture = {
             training error. A line very close to one class will misclassify a new flower of that class that lands a little off. The line
             "between" the classes is more likely to <strong>generalize</strong>.
           </p>
-          <Table
-            head={["Word", "Meaning"]}
-            rows={[
-              [<strong>margin</strong>, "the distance from the boundary to its nearest training point"],
-              [<strong>maximum-margin classifier</strong>, "the separating hyperplane with the largest margin; it sits halfway between the classes"],
-              [<strong>support vectors</strong>, "the training points nearest to the boundary. They hold it in place: drop every other point and the line stays the same"],
-            ]}
-          />
+          <p>
+            To make "between the classes" precise, measure the distance from the line to every training point and keep the smallest
+            one. That smallest distance is the line's <strong>margin</strong>: the width of the empty strip on each side of the line
+            before you hit a training point. On the slide's iris picture, a hand-drawn line has a margin of 0.54 cm, a line squeezed
+            against the versicolors has only 0.17 cm, and the best line has 0.65 cm.
+          </p>
+          <p>
+            The <strong>maximum-margin classifier</strong> is the separating line with the largest margin. Picture building the widest
+            possible road between two villages without knocking down a house: the centre line of that road sits exactly halfway between
+            the closest houses on each side. Those closest houses are the <strong>support vectors</strong>. They alone decide where the
+            road goes. You could remove every other house and the widest road would stay the same, because nothing else touches it.
+          </p>
           <H>Notation: two changes from Lecture 3</H>
           <Formula
             sheet="no"
@@ -85,6 +89,12 @@ export const lecture7: Lecture = {
       summary: "w is perpendicular to the boundary, a point's signed distance is z(x)/‖w‖, and the margin is the smallest y_n·r_n.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            "Maximize the distance to the nearest point" is only an idea until we can compute a distance. This section builds the
+            three pieces we need: which way the boundary faces (w), how far a point is from it (r), and how to turn all those distances
+            into one number per boundary (the margin). Every formula in the rest of the lecture is built from these three.
+          </p>
           <H>w is perpendicular to the boundary</H>
           <Steps
             title="Why: take two points on the boundary"
@@ -126,7 +136,9 @@ export const lecture7: Lecture = {
           />
           <H>Measuring the margin: use the labels</H>
           <p>
-            The margin should be "the distance to the nearest point". Two naive attempts fail; the fix multiplies by the label.
+            The margin should be "the distance to the nearest point". The slides take five flowers and try three ways of turning their
+            signed distances into one number. Look at the last column first: multiplying the distance by the label makes it positive
+            for every point on its correct side, whichever class it is.
           </p>
           <Table
             head={["flower", <M>{t`y_n`}</M>, <M>{t`r_n`}</M>, <M>{t`|r_n|`}</M>, <M>{t`y_nr_n`}</M>]}
@@ -138,14 +150,20 @@ export const lecture7: Lecture = {
               ["x₅ (versicolor, wrong side)", "+1", "−0.30", "0.30", "−0.30"],
             ]}
           />
-          <Table
-            head={["Attempt", "Result", "Problem"]}
-            rows={[
-              [<M>{t`\min_n r_n`}</M>, "−1.00 (x₁)", "class −1 has negative distances, so this picks the FARTHEST setosa"],
-              [<M>{t`\min_n |r_n|`}</M>, "0.54 on x₁–x₄; 0.30 with x₅", "blind to errors: x₅ is on the wrong side but still gives a positive margin"],
-              [<strong><M>{t`\min_n y_nr_n`}</M></strong>, "0.54 on x₁–x₄; −0.30 with x₅", <>correct: <M>{t`y_nr_n > 0`}</M> exactly when <M>{t`\mathbf x_n`}</M> is on its correct side, so any error makes the margin negative</>],
-            ]}
-          />
+          <p>
+            <strong>Attempt 1, the smallest r.</strong> <M>{t`\min_n r_n = -1.00`}</M>, from x₁. But setosas live on the negative side,
+            so the <em>farthest</em> setosa has the most negative r. This picks the wrong point entirely.
+          </p>
+          <p>
+            <strong>Attempt 2, the smallest |r|.</strong> On x₁–x₄ this gives 0.54 (x₂, the nearest point), which is right. Add x₅, a
+            versicolor on the setosa side: |r₅| = 0.30, and the "margin" is a positive 0.30 as if nothing were wrong. The absolute
+            value throws away which side a point is on, so it can't see mistakes.
+          </p>
+          <p>
+            <strong>Attempt 3, the smallest y·r.</strong> On x₁–x₄ it gives 0.54 again. With x₅ it gives −0.30: negative, because x₅ is
+            on the wrong side. <M>{t`y_nr_n`}</M> is positive exactly when <M>{t`\mathbf x_n`}</M> is on its correct side, and then it
+            equals the distance. So one misclassified point is enough to make the margin negative, which is what we want.
+          </p>
           <Formula
             sheet="no"
             plain="The margin of a boundary is the smallest label-times-distance over the training set: positive only if every point is correctly classified, and then equal to the distance of the nearest one."
@@ -174,22 +192,42 @@ export const lecture7: Lecture = {
       summary: "Maximize the margin; fix the scale so the nearest points have y·z = 1; then maximizing 1/‖w‖ is minimizing ½‖w‖² subject to y_n z(x_n) ≥ 1: a convex quadratic program.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            We now have a number for every line, its margin, and we want the line with the biggest one. This section turns that wish
+            into a problem a computer can solve reliably. The end result, "minimize ½‖w‖² subject to y·z ≥ 1", is the formula people
+            mean when they say "the SVM". It looks unrelated to the margin at first, so follow the three steps that lead to it.
+          </p>
           <H>The objective, as stated</H>
           <MB>{t`\mathbf w^\star, b^\star = \arg\max_{\mathbf w, b}\ \underbrace{\min_n\ \frac{y_n(\mathbf w^\top\mathbf x_n + b)}{\|\mathbf w\|}}_{\text{margin}}`}</MB>
           <p>
-            A max-min problem: the inner min finds the nearest point, the outer max pushes it as far away as possible. On iris, the
-            slides' hand line scores 0.54 cm and the best line 0.65 cm.
+            Read it from the inside out. For a given line (w, b), the inner <M>{t`\min_n`}</M> finds the worst point, the one nearest
+            the line (or the most wrong). The outer <M>{t`\arg\max_{\mathbf w, b}`}</M> then moves the line to make that worst point
+            as good as possible. On iris, the slides' hand-drawn line scores 0.54 cm and the best line 0.65 cm.
           </p>
           <H>Why not gradient descent on −margin?</H>
-          <Table
-            head={["Problem", "Why"]}
-            rows={[
-              ["non-convex", "no guarantee GD finds the best line"],
-              ["not differentiable at the optimum", "the min has kinks wherever the nearest point changes, and the best line sits on a kink (a ridge)"],
-              ["GD hops over the ridge forever", "with a fixed learning rate; a decaying schedule adds hyperparameters"],
-            ]}
-          />
-          <p>Fortunately an equivalent convex, constrained problem exists. Three steps get us there.</p>
+          <p>
+            Gradient descent was our default tool for every model so far. Here it runs into three problems at once:
+          </p>
+          <p>
+            <strong>The problem isn't convex.</strong> Minimizing −margin over (w, b) is not a single bowl like the MSE of Lecture 3.
+            Without that bowl shape there is no guarantee that gradient descent ends at the best line.
+          </p>
+          <p>
+            <strong>The optimum sits on a kink.</strong> The inner min switches from one point to another as the line moves. Where two
+            points are equally near, the margin has a sharp ridge, like the top of a roof, and there is no gradient on the ridge. The
+            best line sits on such a ridge: it is exactly where the nearest setosa and the nearest versicolor are equally far away,
+            since moving the line toward either one would shrink the margin.
+          </p>
+          <p>
+            <strong>Gradient descent can't land on a ridge.</strong> With a fixed learning rate it steps over the top, then back, and
+            keeps hopping from one side to the other forever. A learning rate that shrinks over time would help, but it adds more
+            hyperparameters to tune.
+          </p>
+          <p>
+            The way out is to rewrite the problem as a different one with the same answer: a convex problem with constraints. Three
+            steps get us there.
+          </p>
           <H>Step 1: the problem is scale-invariant</H>
           <MB>{t`\frac{y_n(\alpha\mathbf w^\top\mathbf x_n + \alpha b)}{\|\alpha\mathbf w\|} = \frac{\alpha}{\alpha}\cdot\frac{y_n(\mathbf w^\top\mathbf x_n + b)}{\|\mathbf w\|} = y_nr_n\qquad(\alpha > 0)`}</MB>
           <p>
@@ -197,18 +235,30 @@ export const lecture7: Lecture = {
             the same line, and the flower (4.0, 1.3) has r = 7.2/5 = 0.72/0.5 = 1.44 for both. So we may pick the scale that is most
             convenient.
           </p>
+          <p>
+            In plain words: a line has infinitely many descriptions (w, b), just as a length can be written in metres or in
+            centimetres. The scale says nothing about where the line is, so we are free to fix it once, in whatever way makes the
+            algebra easiest.
+          </p>
           <H>Step 2: choose the scale so the nearest points have y·z = 1</H>
           <MB>{t`\min_n\ y_n(\mathbf w^\top\mathbf x_n + b) = 1\quad\Rightarrow\quad\text{margin} = \frac{\min_n y_n(\mathbf w^\top\mathbf x_n + b)}{\|\mathbf w\|} = \frac{1}{\|\mathbf w\|}`}</MB>
           <p>
-            At this scale every training point satisfies <M>{t`y_nz(\mathbf x_n)\ge 1`}</M>. The support vectors have exactly{" "}
-            <M>{t`y_nz(\mathbf x_n) = 1`}</M>: they lie on the <strong>margin lines</strong> <M>{t`z = \pm1`}</M>. Iris:{" "}
-            <M>{t`\|\mathbf w\| = 1.53`}</M>, margin <M>{t`1/1.53\approx0.65`}</M> cm.
+            The convenient choice: scale (w, b) so that the nearest point gets a score of exactly <M>{t`y_nz(\mathbf x_n) = 1`}</M>.
+            Then the numerator of the margin is 1 and the margin is simply <M>{t`1/\|\mathbf w\|`}</M>. The hard "min over all points"
+            has disappeared from the objective. It reappears as a simple rule that every point must obey,{" "}
+            <M>{t`y_nz(\mathbf x_n)\ge 1`}</M>, because no point may be nearer than the nearest one.
+          </p>
+          <p>
+            The points with exactly <M>{t`y_nz(\mathbf x_n) = 1`}</M> are the support vectors. They lie on the two{" "}
+            <strong>margin lines</strong> <M>{t`z = +1`}</M> and <M>{t`z = -1`}</M>, the dashed lines in the figures, one on each side
+            of the solid boundary <M>{t`z = 0`}</M>. Iris: <M>{t`\|\mathbf w\| = 1.53`}</M>, margin <M>{t`1/1.53\approx0.65`}</M> cm.
           </p>
           <H>Step 3: max of 1/‖w‖ = min of ½‖w‖²</H>
           <p>
-            A strictly decreasing function turns an argmax into an argmin without moving it (1/f is decreasing for f &gt; 0), and a strictly
-            increasing one keeps an argmin (squaring is increasing for f ≥ 0). The ½ only makes the derivative clean. (Same trick as
-            "maximum likelihood = minimum negative log-likelihood".)
+            Making <M>{t`1/\|\mathbf w\|`}</M> as large as possible is the same as making <M>{t`\|\mathbf w\|`}</M> as small as
+            possible. Squaring it doesn't change which w is smallest (lengths are never negative), and it removes the square root, so
+            the objective becomes a simple quadratic. The ½ is there only so the derivative comes out as w instead of 2w. (It's the
+            same kind of trick as "maximum likelihood = minimum negative log-likelihood" in Lecture 3.)
           </p>
           <Formula
             sheet="no"
@@ -275,6 +325,14 @@ export const lecture7: Lecture = {
               [t`L`, "the Lagrangian"],
             ]}
           />
+          <p>
+            Why this works, in pictures: walk along the constraint line g = 0 and watch the contour lines of f. At most places the
+            path crosses contours, so a step along it still changes f. At the best point the path only <em>touches</em> a contour.
+            There, the gradient of f and the gradient of g point along the same direction, so{" "}
+            <M>{t`\nabla f = -a\,\nabla g`}</M> for some number a. That equation is exactly <M>{t`\nabla_{\boldsymbol\theta}L = \mathbf 0`}</M>.
+            The multiplier a says how many times longer one gradient is than the other.
+          </p>
+          <p>The recipe:</p>
           <ol className="tight">
             <li>Write the constraint as <M>{t`g(\boldsymbol\theta) = 0`}</M> and form <M>{t`L = f + a\,g`}</M>.</li>
             <li>Solve <M>{t`\nabla_{\boldsymbol\theta}L = \mathbf 0`}</M> and <M>{t`\partial L/\partial a = 0`}</M> (the latter just gives back <M>{t`g = 0`}</M>).</li>
@@ -301,18 +359,31 @@ export const lecture7: Lecture = {
           />
           <H>Inequality constraints</H>
           <p>
-            SVM constraints are inequalities <M>{t`g(\boldsymbol\theta)\ge 0`}</M>. The trick: a min-max game that makes infeasible
-            points cost +∞.
+            SVM constraints are inequalities <M>{t`g(\boldsymbol\theta)\ge 0`}</M>, not equalities. The trick is to write the problem
+            as a game between two players:
           </p>
           <MB>{t`\min_{\boldsymbol\theta} f(\boldsymbol\theta)\ \text{s.t.}\ g(\boldsymbol\theta)\ge0\quad\iff\quad\min_{\boldsymbol\theta}\ \max_{a\ge0}\ \underbrace{f(\boldsymbol\theta) - a\,g(\boldsymbol\theta)}_{L(\boldsymbol\theta, a)}`}</MB>
-          <Table
-            head={["θ", "the opponent (max over a ≥ 0) picks", "value"]}
-            rows={[
-              [<>constraint violated, <M>{t`g < 0`}</M></>, <><M>{t`a\to\infty`}</M> (−a·g is then +∞)</>, "+∞: we never choose this θ"],
-              [<>constraint active, <M>{t`g = 0`}</M></>, "any a ≥ 0 (the term is 0 anyway)", "f(θ)"],
-              [<>constraint satisfied with room, <M>{t`g > 0`}</M></>, "a = 0 (anything bigger lowers L)", "f(θ)"],
-            ]}
-          />
+          <p>
+            We choose θ and want L small. After we choose, an opponent picks <M>{t`a\ge0`}</M> to make L as large as possible. Look at
+            what the opponent can do in each situation:
+          </p>
+          <p>
+            <strong>If our θ breaks the constraint</strong> (g &lt; 0), the term <M>{t`-a\,g`}</M> is positive and grows with a. The
+            opponent sends a to infinity and L becomes +∞. So we will never choose a θ that breaks the constraint: the game enforces
+            it for us.
+          </p>
+          <p>
+            <strong>If our θ satisfies the constraint with room to spare</strong> (g &gt; 0), the term <M>{t`-a\,g`}</M> is negative
+            for any a &gt; 0, which would lower L. The opponent's best move is a = 0, and L = f(θ).
+          </p>
+          <p>
+            <strong>If our θ sits exactly on the constraint</strong> (g = 0), the term is 0 whatever a is, and again L = f(θ).
+          </p>
+          <p>
+            So among the allowed θ, the game's value is just f(θ), and the best move for us is the constrained minimum. And in both
+            allowed cases <M>{t`a\cdot g = 0`}</M>: either a = 0 or g = 0. That observation is the KKT condition called complementary
+            slackness.
+          </p>
           <Formula
             sheet="no"
             title="The KKT (Karush–Kuhn–Tucker) conditions"
@@ -356,32 +427,90 @@ export const lecture7: Lecture = {
       summary: "One multiplier a_n ≥ 0 per training point; stationarity gives w = Σ a_n y_n x_n, and complementary slackness makes a_n > 0 only on the margin.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            We said at the start that only the support vectors decide the boundary. Here is the proof, and it comes straight out of the
+            KKT recipe. The same two results, "w is a weighted sum of training points" and "only points on the margin get a weight",
+            are what make the kernel trick of Lecture 8 possible.
+          </p>
           <H>The SVM Lagrangian</H>
           <p>
-            N inequality constraints, one per training point, written as <M>{t`g_n = y_n(\mathbf w^\top\mathbf x_n + b) - 1\ge0`}</M>, so one
-            multiplier <M>{t`a_n\ge0`}</M> per point (iris: 100 flowers, 100 multipliers):
+            The hard-margin SVM has N inequality constraints, one per training point, written as{" "}
+            <M>{t`g_n = y_n(\mathbf w^\top\mathbf x_n + b) - 1\ge0`}</M>. So there is one multiplier <M>{t`a_n\ge0`}</M> per point
+            (iris: 100 flowers, 100 multipliers):
           </p>
           <MB>{t`L(\mathbf w, b, \mathbf a) = \frac12\|\mathbf w\|^2 - \sum_{n=1}^N a_n\left[y_n(\mathbf w^\top\mathbf x_n + b) - 1\right]`}</MB>
           <H>The KKT conditions, one by one</H>
-          <Table
-            head={["Condition", "Gives"]}
-            rows={[
-              [<><M>{t`\nabla_{\mathbf w}L = \mathbf w - \sum_n a_ny_n\mathbf x_n = \mathbf 0`}</M></>, <><strong><M>{t`\mathbf w = \sum_n a_ny_n\mathbf x_n`}</M></strong>: the weights are a combination of training points</>],
-              [<><M>{t`\partial L/\partial b = -\sum_n a_ny_n = 0`}</M></>, <><M>{t`\sum_n a_ny_n = 0`}</M>: a constraint on the a's (it doesn't give b)</>],
-              [<><M>{t`a_n[y_n(\mathbf w^\top\mathbf x_n + b) - 1] = 0`}</M></>, <>for every point: either <M>{t`a_n = 0`}</M> or it lies exactly on its margin line. If <M>{t`a_n > 0`}</M>: <M>{t`b = y_n - \mathbf w^\top\mathbf x_n`}</M> (using <M>{t`1/y_n = y_n`}</M>)</>],
-              [<><M>{t`y_n(\mathbf w^\top\mathbf x_n + b)\ge1`}</M>, <M>{t`a_n\ge0`}</M></>, "feasibility"],
-            ]}
-          />
-          <Table
-            head={["Point", "Multiplier", "Role"]}
-            rows={[
-              ["beyond its margin line, y_n z > 1", <><M>{t`a_n = 0`}</M></>, "drops out of w: moving it a little changes nothing"],
-              ["on its margin line, y_n z = 1", <><M>{t`a_n > 0`}</M> (typically)</>, <><strong>support vector</strong>: it appears in w and fixes b</>],
+          <Steps
+            title="Apply the recipe to the SVM"
+            steps={[
+              {
+                title: "Stationarity in w: the weights are built from training points",
+                body: (
+                  <>
+                    <MB>{t`\nabla_{\mathbf w}L = \mathbf w - \sum_n a_ny_n\mathbf x_n = \mathbf 0\quad\Rightarrow\quad\mathbf w = \sum_n a_ny_n\mathbf x_n`}</MB>
+                    <p>
+                      The derivative of ½‖w‖² is w; the derivative of <M>{t`a_ny_n\mathbf w^\top\mathbf x_n`}</M> is{" "}
+                      <M>{t`a_ny_n\mathbf x_n`}</M>. So w is a mix of the training points: each one is added with weight{" "}
+                      <M>{t`a_n`}</M>, with a plus sign for class +1 and a minus sign for class −1.
+                    </p>
+                  </>
+                ),
+              },
+              {
+                title: "Stationarity in b: a rule for the multipliers",
+                body: (
+                  <>
+                    <MB>{t`\frac{\partial L}{\partial b} = -\sum_n a_ny_n = 0\quad\Rightarrow\quad\sum_n a_ny_n = 0`}</MB>
+                    <p>
+                      This doesn't contain b, so it doesn't tell us b. It says the multipliers of the two classes add up to the same
+                      total: the +1 side and the −1 side pull equally hard.
+                    </p>
+                  </>
+                ),
+              },
+              {
+                title: "Complementary slackness: who gets a non-zero multiplier",
+                body: (
+                  <>
+                    <MB>{t`a_n\left[y_n(\mathbf w^\top\mathbf x_n + b) - 1\right] = 0\quad\text{for every } n`}</MB>
+                    <p>
+                      A product is zero only if one factor is zero. So for each point, <strong>either</strong>{" "}
+                      <M>{t`a_n = 0`}</M> (it doesn't appear in w at all), <strong>or</strong> it sits exactly on its margin line,{" "}
+                      <M>{t`y_nz(\mathbf x_n) = 1`}</M>. A point beyond its margin line has a positive bracket, so its multiplier must
+                      be 0. The points with <M>{t`a_n > 0`}</M> are the support vectors.
+                    </p>
+                  </>
+                ),
+              },
+              {
+                title: "b from any support vector",
+                body: (
+                  <>
+                    <p>
+                      For a support vector, <M>{t`y_n(\mathbf w^\top\mathbf x_n + b) = 1`}</M>. Multiply both sides by{" "}
+                      <M>{t`y_n`}</M> and use <M>{t`y_n^2 = 1`}</M>:
+                    </p>
+                    <MB>{t`\mathbf w^\top\mathbf x_n + b = y_n\quad\Rightarrow\quad b = y_n - \mathbf w^\top\mathbf x_n`}</MB>
+                  </>
+                ),
+              },
+              {
+                title: "Feasibility",
+                body: <p>Every point still has <M>{t`y_nz(\mathbf x_n)\ge 1`}</M>, and every <M>{t`a_n\ge0`}</M>.</p>,
+              },
             ]}
           />
           <p>
-            Only complementary slackness is non-linear; once you know which constraints are active, a linear system remains. QP solvers
-            exploit this. On iris the solution has just two non-zero multipliers, <M>{t`a\approx1.18`}</M> each:
+            Put together: a point beyond its margin line has <M>{t`a_n = 0`}</M>, so it contributes nothing to w and isn't used for b.
+            You could move it a little, or delete it, and the SVM would not change. A point on its margin line usually has{" "}
+            <M>{t`a_n > 0`}</M>: it appears in w and can be used to compute b. ("Usually", because in rare degenerate cases a point
+            lies exactly on the margin line with <M>{t`a_n = 0`}</M>.)
+          </p>
+          <p>
+            Of these conditions only complementary slackness is non-linear. Once you know which points are support vectors, the rest
+            is a system of linear equations, and QP solvers exploit exactly that. On iris the solution has just two non-zero
+            multipliers, <M>{t`a\approx1.18`}</M> each:
           </p>
           <MB>{t`\mathbf w = 1.18\,(3.0,\ 1.1) - 1.18\,(1.9,\ 0.4) = 1.18\,(1.1,\ 0.7)\approx(1.3,\ 0.8),\qquad b = 1 - \mathbf w^\top(3.0,\ 1.1)\approx -3.8`}</MB>
           <Steps
@@ -429,12 +558,21 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
       summary: "When the classes overlap, let points miss their margin by a slack ξ_n at price C; the slack is the hinge loss, and swapping it for the logistic loss gives logistic regression.",
       body: () => (
         <>
-          <H>Hard margins break easily</H>
+          <H>Why it matters</H>
           <p>
-            Versicolor and virginica overlap: no line separates them, so no (w, b) satisfies every <M>{t`y_nz(\mathbf x_n)\ge1`}</M>. One
-            flower on the wrong side is enough to make the hard-margin problem infeasible.
+            Real classes overlap. Versicolor and virginica do: no line separates them, so no (w, b) satisfies every{" "}
+            <M>{t`y_nz(\mathbf x_n)\ge1`}</M>, and the hard-margin problem has no solution at all. A single mislabelled flower is
+            enough to break it. The soft margin fixes this by letting some points break the rule, at a price. It is the SVM people
+            actually use (scikit-learn's <code>SVC</code> is always soft-margin), and it turns out to be logistic regression with a
+            different loss.
           </p>
           <H>Slack variables</H>
+          <p>
+            Give every point an allowance <M>{t`\xi_n\ge0`}</M> ("xi"), its <strong>slack</strong>: the amount by which it is allowed to
+            fall short of its margin line. The constraint becomes <M>{t`y_nz(\mathbf x_n)\ge1-\xi_n`}</M>. A point that already
+            satisfies the old rule needs no slack. A point inside the margin needs a little. A point on the wrong side needs more than
+            1, because it has to go below <M>{t`y_nz = 0`}</M>.
+          </p>
           <Formula
             sheet="no"
             plain="Each point gets an allowance ξ_n: how far it falls short of its margin line, measured in units of z. Zero if it is on or beyond its margin line."
@@ -456,22 +594,39 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             ]}
           />
           <H>The role of C</H>
+          <p>
+            The objective has two wishes that pull against each other: a wide margin (small ‖w‖) and few, small violations (small
+            Σξ). C sets the exchange rate between them.
+          </p>
+          <p>
+            <strong>Large C</strong> makes every unit of slack expensive. The SVM bends over backwards to put points on their correct
+            side, even if that means a narrow margin squeezed between a few awkward points. As C → ∞ no slack is affordable and we
+            are back to the hard margin. The risk is <strong>overfitting</strong>: the boundary follows individual noisy points.
+          </p>
+          <p>
+            <strong>Small C</strong> makes slack cheap. The SVM prefers a wide margin and accepts that many points fall inside it or on
+            the wrong side. The risk is <strong>underfitting</strong>, though a wide margin often generalizes better than its training
+            error suggests.
+          </p>
+          <p>
+            With a soft margin, the support vectors are the points <strong>on</strong> their margin line <strong>or with slack ξ &gt; 0</strong>{" "}
+            (inside the margin or misclassified). A wider margin has more points inside it, so smaller C means more support vectors.
+            Measured on iris, versicolor vs virginica:
+          </p>
           <Table
-            head={["C", "Violations", "Margin", "Support vectors (iris, versicolor vs virginica)", "Risk"]}
+            head={["C", "Margin", "Support vectors (of 100)", "Training errors"]}
             rows={[
-              ["large (10)", "expensive", "narrow", "few: 15", "overfitting (C → ∞ is the hard margin)"],
-              ["1", "", "", "24", ""],
-              ["small (0.01)", "cheap", "wide", "many: 94 of 100", "underfitting, but often generalizes better"],
+              ["10", "narrow", "15", "5"],
+              ["1", "medium", "24", "5"],
+              ["0.01", "wide", "94", "8"],
             ]}
           />
-          <p>
-            With a soft margin, the support vectors are the points <strong>on</strong> their margin line <strong>or with slack ξ &gt; 0</strong>:
-            a wider margin has more points inside it.
-          </p>
           <H>The slack is a loss: the hinge loss</H>
           <p>
-            At the optimum each <M>{t`\xi_n`}</M> is pushed as low as the constraints allow:{" "}
-            <M>{t`\xi_n = \max(0,\ 1 - y_nz(\mathbf x_n))`}</M>. Substituting removes the constraints:
+            Slack costs C per unit, so the optimizer never hands out more than a point needs. A point needs{" "}
+            <M>{t`1 - y_nz(\mathbf x_n)`}</M> to satisfy its constraint, and slack can't be negative, so at the optimum{" "}
+            <M>{t`\xi_n = \max(0,\ 1 - y_nz(\mathbf x_n))`}</M>. Now ξ is no longer a free unknown, just a function of w and b.
+            Substituting it removes all the constraints:
           </p>
           <Formula
             sheet="no"
@@ -492,6 +647,13 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             ]}
           />
           <LossCompareWidget />
+          <p>
+            Compare the two curves as a function of <M>{t`y\,z`}</M>, "how confidently correct" a point is. Far on the wrong side (yz
+            very negative) both grow like a straight line, so both punish confident mistakes about equally. The difference is on the
+            right. The hinge loss is <strong>exactly 0</strong> once yz ≥ 1: a point safely beyond its margin line costs nothing and
+            has no influence on the solution. The logistic loss gets small but <strong>never reaches 0</strong>, so every point,
+            however safe, keeps pulling on the boundary a little. That one difference explains the rest of the table.
+          </p>
           <Table
             head={["", "Soft-margin linear SVM", "Logistic regression"]}
             rows={[

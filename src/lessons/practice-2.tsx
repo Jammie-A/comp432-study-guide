@@ -212,42 +212,68 @@ print(stable.round(4))                       # same as softmax([-2, -1, 0])
 export const rnnSvmReasoning: Section = {
   id: "rnn-svm",
   title: "Reasoning about RNNs and SVMs",
-  summary: "What each knob of an RNN or an SVM does, the shape checks that catch most RNN bugs, and how to read SVM pictures.",
+  summary: "What each knob of an RNN or an SVM does and why, as predict-first questions, plus the shape checks that catch most RNN bugs.",
   body: () => (
     <>
-      <H>RNN knobs</H>
-      <Table
-        head={["Change", "Effect", "Why"]}
-        rows={[
-          ["longer sequences, vanilla RNN", "early inputs stop mattering; training on long-range tasks stalls", "the gradient to step 1 is a product of T − 1 factors W_hhᵀ·diag(1 − h²)"],
-          ["vanilla RNN → LSTM / GRU", "long-range dependencies become learnable", "the gated memory path multiplies by f ≈ 1 instead of W_hh and tanh slopes"],
-          ["forget-gate bias 0 → 3", "the LSTM remembers by default at the start of training", "σ(3) ≈ 0.95 per step instead of 0.5"],
-          ["larger state size H", "more capacity; parameters grow like H² (RNN: HD + H² + 2H)", "W_hh is H × H"],
-          ["gradient clipping", "removes the occasional huge step (loss spikes, NaN)", "exploding gradients along time"],
-          ["bidirectional", "better tagging / translation; unusable for predicting the future", "the backward RNN reads the future"],
-          ["teacher forcing", "faster, stabler training of decoders; mismatch at inference (exposure bias)", "training sees true previous words, inference its own"],
-          ["attention", "long inputs translated much better", "each decoder step reads a weighted sum of all encoder states, not one bottleneck vector"],
-        ]}
-      />
-      <H>SVM knobs</H>
-      <Table
-        head={["Change", "Margin", "Support vectors", "Fit"]}
-        rows={[
-          ["C ↑", "narrower", "fewer", "fewer training errors; overfitting risk (C → ∞: hard margin)"],
-          ["C ↓", "wider", "more", "more violations allowed; underfitting risk"],
-          ["γ ↑ (RBF)", "", "usually more", "bumpier boundary around single points: overfitting"],
-          ["γ ↓ (RBF)", "", "", "smoother, nearly linear boundary: underfitting"],
-          ["polynomial degree d ↑", "", "", "more (and more complex) features: M = C(D+d, d)"],
-          ["delete a non-support vector", "unchanged", "unchanged", "unchanged"],
-          ["move a support vector", "changes", "may change", "the boundary moves"],
-          ["scale one feature by 1000", "", "", "that feature dominates distances (RBF) and the margin: standardize first"],
-        ]}
-      />
+      <H>How to use this section</H>
+      <p>
+        Exam questions on RNNs and SVMs rarely ask for a definition. They change one thing (a longer sequence, a larger C, a bigger
+        γ) and ask what happens. Every answer below follows from one mechanism you already know, so for each question, say the
+        mechanism first, then the effect. Try each one before opening it.
+      </p>
+
+      <H>RNNs: one mechanism behind most answers</H>
+      <p>
+        Going back one time step multiplies the gradient by <M>{t`\mathbf W^{(\text{hh})\top}\operatorname{diag}(1 - \mathbf h_t^2)`}</M>.
+        Reaching step 1 from step T takes T − 1 such factors. If they are mostly smaller than 1 the gradient vanishes exponentially;
+        if larger, it explodes. Gates (LSTM, GRU) add a second path whose factor is the forget gate, which the network can keep close
+        to 1.
+      </p>
+      <Think q="A vanilla RNN works on sequences of length 20. You train it on length 200 for a task where the label depends on the first few elements. What happens?">
+        Training stalls: the loss barely moves. The gradient from the loss at step 200 back to the first inputs is a product of 199
+        factors <M>{t`\mathbf W^{(\text{hh})\top}\operatorname{diag}(1 - \mathbf h_t^2)`}</M>. If they are around 0.5, that's
+        0.5¹⁹⁹ ≈ 10⁻⁶⁰: the early inputs get no learning signal, so the RNN can't discover that they matter.
+      </Think>
+      <Think q="You replace the vanilla RNN by an LSTM (or a GRU). Why can it now learn long-range dependencies?">
+        The LSTM's memory is updated by <M>{t`\mathbf c_t = \mathbf f_t\odot\mathbf c_{t-1} + \mathbf i_t\odot\tilde{\mathbf c}_t`}</M>.
+        Going back one step along that path multiplies the gradient by the forget gate f only: no weight matrix, no tanh slope. If
+        the network learns f ≈ 1 for the information it needs, the gradient passes back almost unchanged over many steps.
+      </Think>
+      <Think q="An LSTM's forget-gate bias is set to 3 instead of 0 at initialization. What changes at the start of training?">
+        The forget gate starts at <M>{t`\sigma(3)\approx0.95`}</M> instead of <M>{t`\sigma(0) = 0.5`}</M>. Over 100 steps the memory
+        path then keeps 0.95¹⁰⁰ ≈ 0.006 of the gradient instead of 0.5¹⁰⁰ ≈ 10⁻³⁰. The cell remembers by default, and long-range
+        learning can get started.
+      </Think>
+      <Think q="You double the state size H of an RNN. Roughly how does the parameter count change?">
+        It roughly quadruples for large H. A vanilla RNN has HD + H² + 2H parameters, and the H² term (the recurrent matrix{" "}
+        <M>{t`\mathbf W^{(\text{hh})}`}</M>, H × H) dominates. More capacity, but slower, and more prone to overfitting.
+      </Think>
+      <Think q="An RNN's loss suddenly jumps to NaN after many stable epochs. Which RNN-specific fix comes first?">
+        Gradient clipping. Occasionally the product of factors through time is much larger than 1 and one gradient explodes; a
+        single huge step sends the weights to infinity. Clipping caps the step's length without changing its direction.
+      </Think>
+      <Think q="Should a model that predicts tomorrow's stock price be bidirectional?">
+        No. A bidirectional RNN also reads the sequence backwards, from the future. In training it would see tomorrow's price while
+        predicting it (and learn to copy it); at prediction time the future doesn't exist. Bidirectional RNNs are for tasks where
+        the whole input is known in advance: tagging a finished sentence, translation, speech recognition.
+      </Think>
+      <Think q="A decoder trained with teacher forcing translates well on the training data but makes a mess at inference after one early wrong word. Why?">
+        In training it always saw the true previous word. At inference it sees its own predictions, and it never practised
+        continuing after a mistake, so one wrong word puts it in situations it has never seen. This mismatch is called exposure
+        bias.
+      </Think>
+      <Think q="Adding attention to an encoder–decoder improves long sentences far more than short ones. Why?">
+        Without attention, the decoder sees the whole input only through the last encoder state, one vector of size H. A long
+        sentence doesn't fit into it, and its beginning fades. With attention every decoder step reads a weighted average of all
+        encoder states, so nothing has to survive the trip through the whole encoder.
+      </Think>
+
       <H>Shape checks for RNN code</H>
+      <p>Most RNN bugs are shape bugs. When reading RNN code, check these lines first.</p>
       <Table
         head={["Line", "Check"]}
         rows={[
-          [<code>nn.RNN(D, H)</code>, "without batch_first=True, input is (T, N, D)"],
+          [<code>nn.RNN(D, H)</code>, "without batch_first=True, the input must be (T, N, D)"],
           [<code>states, h_T = rnn(X)</code>, "states (N, T, H); h_T (layers × directions, N, H)"],
           [<code>out, (h, c) = lstm(X)</code>, "the LSTM's second output is a tuple"],
           [<code>head(states)</code>, "(N, T, K): Linear acts on the last dimension"],
@@ -255,6 +281,50 @@ export const rnnSvmReasoning: Section = {
           [<code>X[:, :-1], X[:, 1:]</code>, "next-step input and target, both T − 1 long"],
         ]}
       />
+
+      <H>SVMs: two dials and one rule</H>
+      <p>
+        The two dials: <strong>C</strong> is the price of a margin violation, and <strong>γ</strong> (RBF kernel) is how far each
+        support vector reaches. The rule: <strong>only support vectors matter</strong>. Points beyond their margin line have{" "}
+        <M>{t`a_n = 0`}</M> and don't appear in w or in z(x).
+      </p>
+      <Think q="You increase C from 1 to 100. What happens to the margin, the number of support vectors and the training error?">
+        Violations become 100 times more expensive, so the SVM prefers a narrower margin with fewer points inside it. The margin
+        shrinks, there are fewer support vectors, and training errors go down. The risk is overfitting: as C → ∞ we approach the hard
+        margin, where a single outlier can tilt the whole boundary.
+      </Think>
+      <Think q="You decrease C to 0.01. What happens?">
+        Violations are nearly free, so the objective is mostly ½‖w‖²: w shrinks and the margin 1/‖w‖ becomes wide. Many points fall
+        inside it and become support vectors (94 of 100 on iris). Training errors go up: a risk of underfitting, although a wide
+        margin often generalizes reasonably well.
+      </Think>
+      <Think q="You increase γ of an RBF SVM from 1 to 100. What does the boundary look like, and what happens to training and validation accuracy?">
+        Each support vector's Gaussian becomes a narrow spike that only reaches its immediate neighbours. The SVM can draw a small
+        island around individual points, so training accuracy goes up (toward 100%), nearly every point becomes a support vector,
+        and validation accuracy drops: overfitting.
+      </Think>
+      <Think q="You decrease γ to 0.01. What does the boundary look like?">
+        Each Gaussian becomes very wide, so every support vector influences the whole plane and their contributions blur together.
+        The boundary becomes very smooth, almost a straight line, and can't follow curved classes: underfitting.
+      </Think>
+      <Think q="You raise the degree d of a polynomial kernel from 2 to 5. What changes?">
+        The hidden feature space grows from <M>{t`\binom{D+2}{2}`}</M> to <M>{t`\binom{D+5}{5}`}</M> monomials, so the boundary can
+        bend in more complicated ways. More flexibility means a higher risk of overfitting. Thanks to the kernel trick the cost of
+        one kernel evaluation stays about the same.
+      </Think>
+      <Think q="You delete a training point that is not a support vector, and retrain. What changes?">
+        Nothing. Its multiplier was <M>{t`a_n = 0`}</M>, so it contributed nothing to w, b or any prediction.
+      </Think>
+      <Think q="You move one support vector a little. What changes?">
+        The boundary moves: the support vector appears in <M>{t`\mathbf w = \sum_n a_ny_n\mathbf x_n`}</M> and is used to compute b.
+        The set of support vectors may change too.
+      </Think>
+      <Think q="One feature is measured in grams (values in the thousands), the other in kilograms. Why does an RBF SVM do badly, and what's the fix?">
+        The RBF kernel depends on the distance ‖x − x′‖². Differences in the gram feature are a thousand times larger, so they decide
+        every distance and the other feature is practically ignored. Fix: standardize every feature (mean 0, standard deviation 1)
+        before training.
+      </Think>
+
       <H>Worked reasoning</H>
       <Steps
         title="A vanilla RNN must output the FIRST bit of a 50-bit sequence. Training accuracy stays at 50%. Why, and what fixes it?"
@@ -280,10 +350,6 @@ export const rnnSvmReasoning: Section = {
         The SVM doesn't: the point is beyond its margin (hinge loss 0, aₙ = 0). Logistic regression changes a tiny bit: its loss
         ln(1 + e^(−yz)) is never exactly 0, so every point pulls a little.
       </Think>
-      <Think q="An RNN's loss suddenly jumps to NaN after many stable epochs. Which RNN-specific fix comes first?">
-        Gradient clipping: the gradient through time occasionally explodes (a product of factors above 1). Clipping keeps the step
-        bounded without changing its direction.
-      </Think>
     </>
   ),
 };
@@ -292,39 +358,63 @@ export const rnnSvmReasoning: Section = {
 export const treesReasoning: Section = {
   id: "trees",
   title: "Reasoning about trees, forests and boosting",
-  summary: "What each knob of a tree, a random forest or AdaBoost does, and the three facts behind most exam questions on them.",
+  summary: "What each knob of a tree, a random forest or AdaBoost does and why, as predict-first questions, and the three facts behind most exam questions.",
   body: () => (
     <>
-      <H>Knobs</H>
-      <Table
-        head={["Change", "Effect", "Why"]}
-        rows={[
-          ["max_depth ↑ (or no limit)", "training accuracy ↑, overfitting risk ↑", "leaves get purer, down to one point each"],
-          ["min_samples_split ↑", "simpler tree, less overfitting", "small nodes aren't split"],
-          ["more trees R in a forest", "test error falls, then flattens; never overfits by itself", "an average of more independent votes"],
-          ["max_features smaller in a forest", "each tree worse, trees more different; the forest often better", "less correlated errors"],
-          ["no bootstrap and all features", "the forest ≈ one tree", "every tree is (almost) the same"],
-          ["AdaBoost: stumps → depth 6–9 trees", "test error ↓ (digits: 15.1% → ≈ 2%)", "stumps too weak for 10 classes"],
-          ["AdaBoost: fully grown trees", "bad (digits: 17.4%)", "no training errors left to fix after round 1"],
-          ["rescale a feature", "no change for trees and forests", "a threshold just moves"],
-        ]}
-      />
+      <H>How to use this section</H>
+      <p>
+        Same format as the RNN and SVM page: each question changes one thing. Answer from the mechanism, then open it. Three facts
+        cover almost everything.
+      </p>
       <H>Three facts that answer most questions</H>
       <Steps
         title="Remember these"
         steps={[
-          { title: "A split is scored by size-weighted impurity", body: <MB>{t`I = \tfrac{N_L}{N}I_L + \tfrac{N_R}{N}I_R`}</MB> },
+          { title: "A split is scored by size-weighted impurity", body: <><MB>{t`I = \tfrac{N_L}{N}I_L + \tfrac{N_R}{N}I_R`}</MB><p>A tiny pure child barely counts; what matters is how mixed the points are on average.</p></> },
           { title: "A leaf predicts one constant for its whole box", body: <p>Majority class (classification) or mean label (regression). Change one label in a leaf and the prediction changes everywhere in that leaf's region, nowhere else (if the split stays).</p> },
           { title: "AdaBoost resets the last model to chance", body: <p>After the update, the last model's weighted error is exactly 0.5, so the next model must find something new. Say α = ln((1 − ε)/ε); mistakes are multiplied by (1 − ε)/ε.</p> },
         ]}
       />
+      <H>Single trees</H>
+      <Think q="You remove the depth limit of a tree (max_depth=None). What happens to training and test accuracy?">
+        The tree keeps splitting until every leaf is pure, so training accuracy goes up, often to 100% (a noisy point can get a leaf
+        of its own). Test accuracy usually goes down: the extra splits describe noise, not the pattern. That's overfitting.
+      </Think>
+      <Think q="You raise min_samples_split from 2 to 20. What changes?">
+        Nodes with fewer than 20 points are no longer split, so the tree is smaller and shallower. Its leaves may be impure and
+        predict their majority class. Training accuracy drops a little, and overfitting is reduced.
+      </Think>
+      <Think q="You rescale one feature (e.g. centimetres to metres) before training a tree. What changes?">
+        Nothing except the thresholds. A split only asks "is x_d ≤ τ?", and rescaling x_d rescales τ with it, so every split sends
+        the same points to the same side. Trees and forests need no feature normalization (unlike RBF SVMs and neural networks).
+      </Think>
+      <Think q="Why is a single decision tree called 'high variance'?">
+        Small changes in the training data (one moved point, a tie at the root) can change the first split, and every later split
+        depends on it, so the whole tree can change. Averaging many such trees (bagging) reduces that variance.
+      </Think>
+      <H>Random forests</H>
       <Think q="A random forest with 500 trees has a lower test error than one with 50. Will 5,000 trees overfit?">
         No: more trees only make the vote average more stable; each tree is trained independently. The test error flattens out (it
         just costs more time). Overfitting in forests comes from the individual trees and data, not from R.
       </Think>
-      <Think q="Why is a single decision tree called 'high variance'?">
-        Small changes in the training data (one moved point, a tie at the root) can change the splits and the whole tree. Averaging
-        many such trees (bagging) reduces that variance.
+      <Think q="You lower max_features (the number of features searched at each node). What happens to each tree, and to the forest?">
+        Each tree gets worse, because it often can't use the best feature. But the trees become more different from each other, so
+        their errors are less correlated and cancel more in the vote. The forest usually gets better (digits: 2.8% with 8 random
+        features vs 5.7% with all 64).
+      </Think>
+      <Think q="You switch off bootstrapping and let every tree search all features. What does the forest become?">
+        Every tree is trained on the same data with the same algorithm, so they are (almost) identical. The vote of 100 identical
+        trees is the vote of one tree: the forest loses its advantage.
+      </Think>
+      <H>AdaBoost</H>
+      <Think q="You replace AdaBoost's stumps by trees of depth 6 on the 10-class digits. Why does the test error drop from 15.1% to about 2%?">
+        A stump makes one cut, which can barely beat chance on 10 classes (it needs more than 10% accuracy). Each round then adds
+        very little. A depth-6 tree is still weak but much more useful per round, and boosting combines them into a strong model.
+      </Think>
+      <Think q="And with fully grown trees as weak learners?">
+        The first tree already classifies every training point correctly, so there are no mistakes to reweight and its error ε = 0
+        (its say would be infinite). The later rounds have nothing to fix, and the ensemble behaves like one overfitted tree
+        (17.4% on the digits).
       </Think>
     </>
   ),

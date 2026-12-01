@@ -93,6 +93,13 @@ export const lecture6: Lecture = {
       summary: "h_t = tanh(W_in x_t + W_hh h_{t−1} + b): three numbers by hand, the shapes, and how PyTorch counts its parameters.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            The previous section said "some network f updates the state". This is the simplest choice of f, and every later idea in the
+            lecture is a fix to it: BPTT explains how it is trained, the vanishing gradient explains where it fails, and the LSTM and
+            GRU change it so it doesn't. If you can run three steps of this equation by hand and say the shape of every tensor, the
+            rest of the lecture follows.
+          </p>
           <H>The equation, decoded</H>
           <Formula
             sheet="no"
@@ -348,14 +355,23 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           />
           <BPTTWidget />
           <H>Fixes</H>
-          <Table
-            head={["Problem", "Fix", "Where"]}
-            rows={[
-              ["exploding gradient", "gradient clipping: rescale g to length C when ‖g‖ > C", "Lecture 5; standard for RNNs"],
-              ["vanishing gradient", "a shortcut across time steps, h_t = h_{t−1} + tanh(…), as in a ResNet", "always open: can't choose what to keep"],
-              ["vanishing gradient", <><strong>gated cells</strong> (LSTM, GRU): learned shortcuts that decide what to keep and what to write</>, "next section"],
-            ]}
-          />
+          <p>
+            <strong>Exploding gradients: clip them.</strong> If the gradient's length ‖g‖ is above a threshold C, rescale it to length
+            C before the update: <M>{t`\mathbf g\leftarrow C\,\mathbf g/\|\mathbf g\|`}</M>. The direction is kept, only the step is
+            capped, so one unlucky minibatch can't throw the weights far away. You met this in Lecture 5; for RNNs it is standard.
+          </p>
+          <p>
+            <strong>Vanishing gradients, first try: a shortcut through time.</strong> Copy the ResNet idea and add the old state back
+            in, <M>{t`\mathbf h_t = \mathbf h_{t-1} + \tanh(\dots)`}</M>. Now each step back multiplies the gradient by{" "}
+            <M>{t`\mathbf I + (\dots)`}</M> instead of a small factor, so it no longer shrinks exponentially. The flaw: the shortcut is
+            always fully open. The state keeps everything it ever saw with weight 1, and the network has no way to forget old
+            information that no longer matters.
+          </p>
+          <p>
+            <strong>Vanishing gradients, the real fix: gated cells.</strong> Put a learned dial on the shortcut, so the network itself
+            decides, per step and per entry, how much of the old state to keep and how much new information to write. That is the LSTM
+            and the GRU, next section.
+          </p>
           <Callout kind="exam">
             "Why can't a vanilla RNN learn that the label depends on the first element of a 100-step sequence?" Because the gradient from
             the loss at step 100 to step 1 is a product of 99 factors <M>{t`\mathbf W^{(\text{hh})\top}\operatorname{diag}(1-\mathbf h_t^2)`}</M>,
@@ -460,7 +476,37 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           <H>The GRU</H>
           <p>
             The <strong>Gated Recurrent Unit</strong> (Cho et al., 2014) has the same idea with less machinery: no separate memory, only{" "}
-            <M>{t`\mathbf h_t`}</M>, and two gates.
+            <M>{t`\mathbf h_t`}</M>, and two gates. Its main simplification is to tie forgetting and writing together with one{" "}
+            <strong>update gate</strong> <M>{t`\mathbf z_t`}</M>: keep a fraction z of the old state and fill the rest, 1 − z, with the
+            candidate. Whatever room you free up by forgetting is exactly the room you write into.
+          </p>
+          <Formula
+            sheet="no"
+            title="GRU, one step"
+            plain="Two sigmoid gates from (x_t, h_{t−1}). The reset gate decides how much of the old state the candidate may look at. The update gate mixes old state and candidate: z of the old, 1 − z of the new."
+            tex={t`\begin{aligned}
+\mathbf z_t &= \sigma(\text{affine}_z(\mathbf h_{t-1}, \mathbf x_t)) && \text{update}\\
+\mathbf r_t &= \sigma(\text{affine}_r(\mathbf h_{t-1}, \mathbf x_t)) && \text{reset}\\
+\tilde{\mathbf h}_t &= \tanh(\text{affine}_h(\mathbf r_t\odot\mathbf h_{t-1}, \mathbf x_t)) && \text{candidate}\\
+\mathbf h_t &= \mathbf z_t\odot\mathbf h_{t-1} + (1 - \mathbf z_t)\odot\tilde{\mathbf h}_t && \text{state}
+\end{aligned}`}
+            symbols={[
+              [t`\mathbf z_t`, "update gate: plays the LSTM's forget gate, and 1 − z plays its input gate"],
+              [t`\mathbf r_t`, "reset gate: r ≈ 0 lets the candidate ignore the past and start fresh"],
+            ]}
+          />
+          <Steps
+            title="One GRU step by hand (H = 1): h_{t−1} = 1, update pre-activation 2, candidate pre-activation −1"
+            steps={[
+              { title: "Update gate", body: <MB>{t`z = \sigma(2) = 0.8808`}</MB> },
+              { title: "Candidate", body: <MB>{t`\tilde h = \tanh(-1) = -0.7616`}</MB> },
+              { title: "Mix", body: <MB>{t`h_t = 0.8808\cdot1 + (1 - 0.8808)\cdot(-0.7616) = 0.8808 - 0.0908 = 0.7900`}</MB> },
+              { title: "Read it", body: <p>With z close to 1, the state barely moves even though the candidate is strongly negative: the GRU chose to remember. Backprop from <M>{t`h_t`}</M> to <M>{t`h_{t-1}`}</M> along the direct path multiplies by z = 0.88, just like the LSTM's forget gate.</p> },
+            ]}
+          />
+          <p className="muted">
+            PyTorch's <code>torch.nn.GRU</code> applies the reset gate slightly differently (after multiplying the old state by its
+            weight matrix), but the idea and the parameter count, 3 × (HD + H² + 2H), are the same.
           </p>
           <Table
             head={["", "LSTM", "GRU"]}
@@ -529,6 +575,12 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
       summary: "Read in both directions when the whole input is known, stack layers for depth, and pad or pack sequences of different lengths.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            These are the three switches you meet in every real RNN: whether it reads in one direction or both, how many layers it
+            has, and how it handles sequences of different lengths. Students found bidirectional and stacked RNNs among the hardest
+            parts of the lecture. Exam questions usually ask for the output shapes, or whether a setting is allowed for a task.
+          </p>
           <H>Bidirectional RNNs</H>
           <p>
             Some predictions need the future too: "I scream" or "ice cream"? The later sounds decide. When the whole input is known in
@@ -543,8 +595,16 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
           </Callout>
           <H>Stacking layers</H>
           <p>
-            A deep RNN feeds each layer's states as the inputs of the next layer. <code>rnn(X)</code> returns the{" "}
-            <strong>top layer's</strong> states, and the last state of <strong>every layer</strong>.
+            Just as an MLP gets more expressive with more layers, so does an RNN. In a <strong>stacked</strong> (deep) RNN, layer 1
+            reads the inputs <M>{t`\mathbf x_1,\dots,\mathbf x_T`}</M> and produces states <M>{t`\mathbf h^{(1)}_1,\dots,\mathbf h^{(1)}_T`}</M>;
+            layer 2 reads <em>those states</em> as its input sequence and produces its own states; and so on. Each layer has its own
+            weights. The top layer's states are what the output head sees.
+          </p>
+          <p>
+            What PyTorch returns follows from this. <code>states</code> holds the <strong>top layer's</strong> state at every step
+            (that's what you feed to a head), and <code>h_T</code> holds the <strong>last state of every layer</strong> (that's what
+            you would need to continue the sequence later). A bidirectional RNN is similar: <code>states</code> glues the two
+            directions together at each step, and <code>h_T</code> has one entry per direction.
           </p>
           <Table
             head={["Call", "states", "h_T"]}
@@ -560,16 +620,26 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
           </p>
           <H>Sequences of different lengths</H>
           <p>
-            A minibatch tensor is rectangular, sequences are not. Three tools:
+            A minibatch is one rectangular tensor (N, T, D), but real sequences have different lengths: reviews of 12 and of 300 words.
+            The lecture gives three tools, each fixing a problem of the one before.
           </p>
-          <Table
-            head={["Tool", "What it does", "Cost"]}
-            rows={[
-              [<><strong>Zero-padding</strong><br /><code>pad_sequence(seqs, batch_first=True)</code></>, "pads every sequence with zeros to the longest one in the minibatch: X has shape (N, T_max, D)", "the RNN also runs over the zeros: wasted work, and the returned h_T is the state after the zeros"],
-              [<><strong>Sorting / bucketing</strong></>, "sort by length (neighbors similar, little padding) or bucket by length and shuffle within each bucket", "sorting makes every epoch see the same minibatches; bucketing keeps some randomness"],
-              [<><strong>Packing</strong><br /><code>pack_padded_sequence(X, lengths, batch_first=True, enforce_sorted=False)</code></>, "a ragged tensor that tells the RNN each sequence's true length", "no work on zeros, and h_T is each sequence's own last state"],
-            ]}
-          />
+          <p>
+            <strong>Zero-padding.</strong> Append zeros to every sequence until it is as long as the longest one in the minibatch,
+            with <code>pad_sequence(seqs, batch_first=True)</code>. Now X has shape (N, T_max, D). Two costs: the RNN also runs over all
+            those zeros (wasted work), and the <code>h_T</code> it returns for a short sequence is the state <em>after</em> the padding,
+            not after its last real element.
+          </p>
+          <p>
+            <strong>Sorting or bucketing.</strong> Padding is wasteful when a 10-step sequence shares a minibatch with a 300-step one.
+            Sorting the data by length puts similar lengths together, so little padding is needed. But then every epoch sees the same
+            minibatches in the same order, which hurts SGD. <strong>Bucketing</strong> is the compromise: group sequences into buckets
+            of similar length and shuffle within each bucket.
+          </p>
+          <p>
+            <strong>Packing.</strong> <code>pack_padded_sequence(X, lengths, batch_first=True, enforce_sorted=False)</code> tells the
+            RNN each sequence's true length. The RNN then does no work on the padding, and <code>h_T</code> is each sequence's own last
+            real state, which fixes both costs of padding.
+          </p>
           <Think q="You zero-pad a minibatch and use h_T of a many-to-one classifier, without packing. What goes wrong for the short sequences?">
             Their h_T is the state after several zero inputs: the RNN kept running on the padding, so the memory of the real input has
             been transformed (and possibly faded) by the extra steps. Pack the sequences, or pick the state at each sequence's true last
@@ -585,21 +655,37 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
       summary: "Translate one sequence into another of a different length: stop with <eos>, feed predictions back (teacher forcing in training), and attend to all encoder states instead of only the last.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            Many-to-one and many-to-many models produce outputs on the input's own clock: one output at the end, or one per input step.
+            Translation doesn't fit either. "I love cats" has 3 words, "J'aime les chats" has 4 tokens, and the order of words can
+            change. The encoder–decoder handles inputs and outputs of different lengths, and its last fix, attention, is the idea
+            behind today's transformers and large language models.
+          </p>
           <H>The setup</H>
           <p>
             Running example: translate "I love cats" (T = 3 words) into "J'aime les chats". An <strong>encoder</strong> RNN reads the
             embedded input words. Its last state <M>{t`\mathbf h_3`}</M>, the <strong>context</strong>, starts a <strong>decoder</strong>{" "}
-            RNN, and at each decoder step <M>{t`f_{\text{out}}`}</M> (linear layer + softmax) predicts a word. A first version has three
-            weak spots; the lecture fixes them one by one.
+            RNN, and at each decoder step <M>{t`f_{\text{out}}`}</M> (linear layer + softmax) predicts a word. This first version has
+            three weak spots, and the lecture fixes them one by one.
           </p>
-          <Table
-            head={["Weak spot", "Fix"]}
-            rows={[
-              ["1. The decoder can't decide when to stop: the output length is unknown in advance", <>append an <strong>end-of-sequence token</strong> ⟨eos⟩ to every training target; at inference, decode until ⟨eos⟩ appears or a maximum length</>],
-              ["2. The decoder ignores its own outputs (each word is predicted without knowing the previous one)", <>feed the previous word back as the next input, starting with a <strong>⟨bos⟩</strong> (begin) token. In training, feed the <strong>true</strong> previous words: <strong>teacher forcing</strong></>],
-              ["3. The whole input is squeezed into one vector h_T; long sentences lose their start", <><strong>attention</strong>: at every decoder step, a weighted average of <strong>all</strong> encoder states</>],
-            ]}
-          />
+          <p>
+            <strong>Weak spot 1: the decoder doesn't know when to stop.</strong> The output length isn't known in advance. Fix: add a
+            special <strong>end-of-sequence token</strong> ⟨eos⟩ at the end of every training target, so the model learns to predict
+            it. At inference, keep generating until ⟨eos⟩ comes out (or a maximum length is reached, in case it never does).
+          </p>
+          <p>
+            <strong>Weak spot 2: the decoder doesn't see its own previous word.</strong> Each word would be predicted without knowing
+            which word came just before, so "les" could be followed by "les" again. Fix: feed the previous output word back in as the
+            decoder's next input, starting with a <strong>begin-of-sequence token</strong> ⟨bos⟩ at step 1. During training we feed
+            the <em>true</em> previous word instead of the model's guess. That is called <strong>teacher forcing</strong> (below).
+          </p>
+          <p>
+            <strong>Weak spot 3: the whole sentence is squeezed into one vector.</strong> The decoder only ever sees{" "}
+            <M>{t`\mathbf h_T`}</M>, a single vector of size H, however long the input was. For long sentences the beginning fades
+            out of it. Fix: <strong>attention</strong>, which lets every decoder step look back at <em>all</em> the encoder states
+            (end of this section).
+          </p>
           <H>Teacher forcing</H>
           <p>
             At inference the decoder must feed back its own (possibly wrong) predictions. During training that would make early mistakes
@@ -659,20 +745,30 @@ for s in range(S_max):                  # weak spot 1: at most S_max words
           />
           <H>Attention: a weighted sum per step</H>
           <p>
-            The lecture tries three ways to give the decoder access to all encoder states <M>{t`\mathbf h_1,\dots,\mathbf h_T`}</M>:
+            We want every decoder step to have access to all encoder states <M>{t`\mathbf h_1,\dots,\mathbf h_T`}</M>, one per input
+            word, instead of only the last one. The lecture tries three ways.
           </p>
-          <Table
-            head={["Attempt", "Decoder input", "Problem"]}
-            rows={[
-              ["1. concatenate", <><M>{t`[\mathbf h_1;\dots;\mathbf h_T]\in\mathbb R^{TH}`}</M></>, "its size changes with T, but the decoder's input weights have a fixed shape"],
-              ["2. sum", <><M>{t`\mathbf h_1 + \dots + \mathbf h_T`}</M></>, "fixed size (progress!), but a plain sum dilutes the information"],
-              ["3. weighted sum, different at each decoder step j", <><M>{t`\sum_i a_{j,i}\mathbf h_i`}</M>, with <M>{t`a_{j,i}\ge0`}</M>, <M>{t`\sum_i a_{j,i} = 1`}</M></>, <><strong>attention</strong>: each step focuses on the inputs it needs</>],
-            ]}
-          />
           <p>
-            The <strong>attention weights</strong> <M>{t`a_{j,i}`}</M> are scores from a small network, turned into a distribution with a
-            softmax. They learn a <strong>soft alignment</strong>: in the slide's example, "J'" puts 0.88 on "I", "aime" 0.85 on "love",
-            and both "les" and "chats" look mostly at "cats". Each row sums to 1.
+            <strong>Attempt 1: glue them together,</strong> <M>{t`[\mathbf h_1;\dots;\mathbf h_T]\in\mathbb R^{TH}`}</M>. This keeps
+            everything, but the vector's length depends on T. The decoder's input weight matrix has a fixed shape, so it can't accept a
+            3-word sentence one day and a 30-word sentence the next.
+          </p>
+          <p>
+            <strong>Attempt 2: add them up,</strong> <M>{t`\mathbf h_1 + \dots + \mathbf h_T\in\mathbb R^H`}</M>. Now the size is H
+            whatever T is: progress. But every word counts equally, at every decoder step, so the information is diluted. When writing
+            "chats", the decoder mostly needs "cats", not "I".
+          </p>
+          <p>
+            <strong>Attempt 3: a weighted sum, with new weights at every decoder step j,</strong>{" "}
+            <M>{t`\sum_i a_{j,i}\mathbf h_i`}</M> with <M>{t`a_{j,i}\ge0`}</M> and <M>{t`\sum_i a_{j,i} = 1`}</M>. The size is still H,
+            and each decoder step can put most of its weight on the input words it needs right now. That is{" "}
+            <strong>attention</strong>.
+          </p>
+          <p>
+            The <strong>attention weights</strong> <M>{t`a_{j,i}`}</M> ("how much does output step j look at input word i") come from
+            a small network that gives a score to each pair, followed by a softmax so the weights are positive and sum to 1. They are
+            learned with everything else and end up as a <strong>soft alignment</strong> between the two sentences: in the slide's
+            example, "J'" puts 0.88 of its attention on "I", "aime" 0.85 on "love", and both "les" and "chats" look mostly at "cats".
           </p>
           <Steps
             title="One attention step by hand: scores (2, 1, 0) for three encoder states"

@@ -152,15 +152,17 @@ lr_best, H_best, err_best = min(random_trials, key=lambda trial: trial[2])
             { line: 7, say: <>The trial with the smallest error. In the tutorial: lr ≈ 0.17, H = 447, 3.2%, and a test error of 3.8% when evaluated once at the end.</> },
           ]}
         />
-        <Table
-          head={["", "Grid search", "Random search"]}
-          rows={[
-            ["trials", "every combination of a few values", "independent random draws from a distribution per hyperparameter"],
-            ["cost", "product of the grid sizes (grows exponentially with the number of hyperparameters)", "you choose the budget; stop or extend any time"],
-            ["distinct values tried (16 trials, 2 hyperparameters)", "4 per hyperparameter", "up to 16 per hyperparameter"],
-            ["good when", "1–2 hyperparameters, easy to read as a heatmap", "several hyperparameters, some much more important than others"],
-          ]}
-        />
+        <p>
+          <strong>Grid search</strong> picks a few values per hyperparameter and tries every combination. Its cost is the product of
+          the grid sizes, so it grows exponentially with the number of hyperparameters (4 values each: 16 runs for 2, 1024 for 5). It
+          is easy to read as a heatmap, and works well for one or two hyperparameters.
+        </p>
+        <p>
+          <strong>Random search</strong> draws every trial independently from a distribution per hyperparameter. You choose the
+          budget, and you can stop or add trials at any time. With the same 16 trials it tries up to 16 different values of each
+          hyperparameter, where the 4 × 4 grid tries only 4. That matters when some hyperparameters are much more important than
+          others, which is the usual case.
+        </p>
         <Callout kind="intuition">
           Why random search often wins: if only the learning rate really matters, a 4 × 4 grid tests just 4 learning rates, while 16
           random trials test 16. The grid wastes trials varying the unimportant hyperparameter.
@@ -316,18 +318,30 @@ def gradient_norms(model, X, y):
             { line: 22, say: <>The size of each hidden layer's weight gradient, as a NumPy array of 10 numbers.</>, vars: [["shape", "(10,)"]] },
           ]}
         />
-        <Table
-          head={["Network (10 hidden layers of 100)", "Gradient norm, first vs last hidden layer"]}
-          rows={[
-            ["sigmoid", "8·10⁻¹⁰ vs 6·10⁻²: about 10⁷ times smaller, almost a factor of 10 per layer"],
-            ["ReLU", "still shrinks (weights have singular values below 1 at initialization), but only by a factor of a few hundred"],
-            ["leaky ReLU", "marginally better than ReLU"],
-            ["ReLU + batch norm", "flat across the 10 layers: every layer learns at the same pace"],
-            ["ReLU + skip connections", "no longer shrinks toward the input; the early layers even get slightly larger gradients"],
-          ]}
-        />
-        <p className="muted">
-          Why sigmoid is worst: σ′ ≤ ¼, so every layer multiplies by at most ¼ times the weights. ReLU′ = 1 wherever the unit is active.
+        <H>What the tutorial measured</H>
+        <p>
+          The network has 10 hidden layers of 100 units. The tutorial compares the gradient norm of the first hidden layer (nearest
+          the input) with that of the last one (nearest the loss), switching on one fix at a time.
+        </p>
+        <p>
+          <strong>Sigmoid:</strong> 8·10⁻¹⁰ in the first layer against 6·10⁻² in the last, about 10⁷ times smaller, which is almost a
+          factor of 10 lost per layer. The reason: the sigmoid's slope is at most ¼, so each layer multiplies the gradient by at most
+          ¼ times its weights. The first layers would barely learn.
+        </p>
+        <p>
+          <strong>ReLU:</strong> the gradient still shrinks toward the input, but only by a factor of a few hundred. ReLU's slope is
+          exactly 1 for every active unit, so the activation no longer shrinks the gradient; what's left comes from the weight
+          matrices, whose singular values at initialization are partly below 1. Leaky ReLU is only marginally better.
+        </p>
+        <p>
+          <strong>ReLU with batch norm:</strong> the norms are flat across all 10 layers, so every layer learns at the same pace.
+          Batch norm rescales each layer's pre-activations, which keeps the size of the signal, and of the gradient, the same from
+          layer to layer.
+        </p>
+        <p>
+          <strong>ReLU with skip connections:</strong> the gradient no longer shrinks toward the input; the early layers even get
+          slightly larger gradients. Each skip adds an identity path, so every layer's Jacobian becomes{" "}
+          <M>{t`\mathbf I + \mathbf J_g`}</M> and the "1" carries the gradient through.
         </p>
         <H>3. The same along time in an RNN</H>
         <CodeWalk
@@ -352,14 +366,14 @@ with torch.no_grad():
             { line: [8, 11], say: <>The forget-gate trick. The biases are stacked (input, forget, cell, output), each H long, so <code>[H : 2*H]</code> is the forget block. Setting it to 3 makes <M>{t`f = \sigma(3)\approx0.95`}</M> at the start. <code>no_grad</code> because we edit parameters by hand.</> },
           ]}
         />
-        <Table
-          head={["Cell (T = 100, H = 50)", "Gradient at early steps"]}
-          rows={[
-            ["vanilla RNN", "falls by a constant factor per step; by step 50 more than 10¹⁰ times smaller, and it underflows to 0 before step 16"],
-            ["GRU, LSTM (default init)", "far more gradient gets through"],
-            ["LSTM, forget bias 3", "almost undiminished over 100 steps: 0.95¹⁰⁰ ≈ 0.006"],
-          ]}
-        />
+        <p>
+          The tutorial runs this on sequences of T = 100 steps with H = 50. For the <strong>vanilla RNN</strong>, the gradient falls by
+          a roughly constant factor per step back in time: at step 50 it is more than 10¹⁰ times smaller than at step 100, and before
+          step 16 it underflows to exactly 0 in floating point. The first inputs have literally no effect on the gradient. The{" "}
+          <strong>GRU and LSTM</strong>, with default initialization, let far more gradient through, thanks to their gated paths.
+          The <strong>LSTM with forget bias 3</strong> keeps the gradient almost undiminished over all 100 steps, because its memory
+          path multiplies by f ≈ σ(3) ≈ 0.95 per step, and 0.95¹⁰⁰ ≈ 0.006 is small but nowhere near 10⁻¹⁰.
+        </p>
         <H>Predict the output</H>
         <Think q="Replace ModuleList by a plain Python list in DeepMLP. What breaks?">
           The hidden layers are no longer registered: <code>model.parameters()</code> skips them, so an optimizer would never update them
@@ -429,15 +443,21 @@ def time_linear(W, N, device, repeats=10):
             { title: "Double the width", body: <p>4× the work. Double N: 2× the work.</p> },
           ]}
         />
-        <Table
-          head={["Situation", "Faster on", "Why"]}
-          rows={[
-            ["wide layers, big minibatches, many conv channels", "GPU", "lots of independent work to spread over thousands of cores; the gap widens with size"],
-            ["tiny layers (width 10–500) on a single input", "CPU", "launching GPU work costs a fixed overhead (~0.2 ms) that is bigger than the work itself"],
-            ["the small RNNs of Assignment 7", "CPU", "tiny layers, and the T steps must run one after the other"],
-            ["the character-level language model (H = 256, batches of 128 × 100 characters)", "GPU (about 4× on a laptop)", "big enough matrix products per step"],
-          ]}
-        />
+        <H>So when is the GPU faster?</H>
+        <p>
+          Every GPU call has a fixed cost, roughly 0.2 ms to launch the work, on top of the work itself. A GPU only pays off when
+          the work is big enough to hide that overhead and to keep thousands of cores busy.
+        </p>
+        <p>
+          <strong>Big work: the GPU wins.</strong> Wide layers, big minibatches and convolutions with many channels contain a huge
+          number of independent multiply-adds, and the bigger the problem, the bigger the GPU's lead. The character-level language
+          model of Assignment 7 (H = 256, minibatches of 128 sequences of 100 characters) trains about 4 times faster on a laptop GPU.
+        </p>
+        <p>
+          <strong>Small work: the CPU wins.</strong> A tiny layer (width 10 to 500) on a single input finishes faster than the GPU
+          needs just to start. The small RNNs of Assignment 7 are a double loss: tiny layers, and the T time steps must run one after
+          the other, so there is never much work to do at once.
+        </p>
         <Callout kind="mistake">
           Moving data between CPU and GPU memory is slow. Move the model and the data <strong>once</strong> (or each minibatch once), never
           a tensor at a time inside the forward pass. And keep the GPU busy: one operation on a big tensor beats a Python loop over small
