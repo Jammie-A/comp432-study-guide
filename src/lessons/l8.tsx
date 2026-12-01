@@ -21,15 +21,20 @@ export const lecture8: Lecture = {
           <p>
             Whatever its margin, a linear SVM draws a straight line. On the two ellipses of Lectures 3–4 (outer ring +1, inner −1) a
             soft-margin linear SVM with C = 1 misclassifies half of the outer points: no line comes close. We need a curved boundary,
-            and two options exist.
+            and there are two ways to get one.
           </p>
-          <Table
-            head={["", "Option 1: learn the transformation", "Option 2: many fixed features"]}
-            rows={[
-              ["model", <>a neural network: <M>{t`z(\mathbf x) = \mathbf w^\top\boldsymbol\phi_{\boldsymbol\nu}(\mathbf x) + b`}</M>, the features <M>{t`\boldsymbol\phi`}</M> have their own parameters</>, <>a fixed <M>{t`\boldsymbol\phi`}</M>, then a max-margin classifier: the <strong>non-linear SVM</strong></>],
-              ["training problem", "non-convex (Lecture 4)", "still convex"],
-            ]}
-          />
+          <p>
+            <strong>Option 1: learn the features.</strong> Put a neural network in front:{" "}
+            <M>{t`z(\mathbf x) = \mathbf w^\top\boldsymbol\phi_{\boldsymbol\nu}(\mathbf x) + b`}</M>, where the features{" "}
+            <M>{t`\boldsymbol\phi_{\boldsymbol\nu}`}</M> have their own parameters <M>{t`\boldsymbol\nu`}</M> that are trained too. Very
+            flexible, but the training problem is non-convex (Lecture 4): no guarantee of the best solution.
+          </p>
+          <p>
+            <strong>Option 2: fix many features in advance.</strong> Choose a transformation <M>{t`\boldsymbol\phi`}</M> once (squares,
+            products, …) and train a max-margin classifier on the transformed points. That is the <strong>non-linear SVM</strong>. The
+            problem stays convex, because it is the same SVM as last week, just run on different inputs. This lecture follows option
+            2.
+          </p>
           <H>Basis functions, again</H>
           <p>
             Lecture 4 transformed the input non-linearly, <M>{t`\boldsymbol\phi:\mathbb R^D\to\mathbb R^M`}</M>, and fitted a linear model on
@@ -86,6 +91,14 @@ export const lecture8: Lecture = {
       summary: "Swap the min and the max (strong duality), minimize over w and b in closed form, and a QP in a alone remains, where the features appear only through dot products.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            Lifting to M features makes the classes separable, but the SVM's unknown w now has M entries, and M may be a million.
+            The <strong>dual</strong> is the same problem written with different unknowns: one number <M>{t`a_n`}</M> per training point
+            instead of one per feature. Its cost depends on N, not M. Better still, in the dual the features only show up inside
+            dot products <M>{t`\boldsymbol\phi(\mathbf x_n)^\top\boldsymbol\phi(\mathbf x_{n'})`}</M>, and the next section computes
+            those without ever building φ. The derivation below is long, but each step is one line of algebra.
+          </p>
           <H>Recap: KKT as a game</H>
           <p>
             To minimize <M>{t`f(\boldsymbol\theta)`}</M> subject to <M>{t`g_n(\boldsymbol\theta)\ge0`}</M>: we pick θ to minimize{" "}
@@ -97,8 +110,11 @@ export const lecture8: Lecture = {
           <H>Strong duality: it doesn't matter who moves first</H>
           <MB>{t`\underbrace{\min_{\mathbf w, b}\max_{\mathbf a\ge0}L}_{\text{primal: we pick w, b first}} = \underbrace{\max_{\mathbf a\ge0}\min_{\mathbf w, b}L}_{\text{dual: the opponent picks a first}}`}</MB>
           <p>
-            In general min and max can't be swapped. Here they can, because the objective is convex and the constraints are linear. So we
-            work with the dual: fix a, minimize over w and b, and plug the result back in.
+            In the primal, we move first and the opponent answers. In the dual, the opponent commits to a first and we answer. In
+            general the order of a min and a max matters (moving second is an advantage). For the SVM it doesn't, because the objective
+            is convex and the constraints are linear; this is called <strong>strong duality</strong>. So we may work with the dual,
+            which is easier: for a <em>fixed</em> a, minimizing over w and b has no constraints and can be done by setting the
+            derivatives to zero. Then we plug the result back in, and only a is left.
           </p>
           <H>The inner minimum in closed form</H>
           <Steps
@@ -136,6 +152,10 @@ export const lecture8: Lecture = {
             Typically only a few <M>{t`a_n`}</M> are positive: those points are the support vectors, and w and b depend on them alone.
           </p>
           <H>Primal or dual?</H>
+          <p>
+            Both give the same SVM, so pick the one with fewer unknowns. The primal has one unknown per feature (M + 1 of them), the
+            dual one per training point (N). A QP costs roughly the cube of its number of unknowns.
+          </p>
           <Table
             head={["", "Primal", "Dual"]}
             rows={[
@@ -276,9 +296,15 @@ print(np.linalg.eigvalsh(K) >= -1e-9)         # all eigenvalues >= 0: PSD
       summary: "z(x) = Σ a_n y_n k(x_n, x) + b over the support vectors only; with a soft margin the multipliers are boxed, 0 ≤ a_n ≤ C.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            Solving the dual gives us the multipliers a, not the weights w. With a huge or infinite M we can't even write w down. This
+            section shows that we never need to: a prediction only needs kernel values between the new point and the support vectors.
+            It also adds the soft margin back in, which changes the dual by just one inequality.
+          </p>
           <H>Making a prediction without w</H>
           <p>
-            After training we hold a, not w, and for a huge or infinite M we can't compute w. But we never need it:
+            Start from the usual linear score in φ-space and replace w by what KKT told us it is:
           </p>
           <Steps
             title="z(x) from kernels"
@@ -311,18 +337,21 @@ print(np.linalg.eigvalsh(K) >= -1e-9)         # all eigenvalues >= 0: PSD
               { title: "Result", body: <p>The soft-margin dual is the hard-margin dual with <M>{t`0\le a_n\le C`}</M> (box constraints) instead of <M>{t`a_n\ge0`}</M>. Still a QP; G and h get N more rows for <M>{t`a_n\le C`}</M>.</p> },
             ]}
           />
-          <Table
-            head={["Where the point is", <M>{t`a_n`}</M>, "Support vector?"]}
-            rows={[
-              ["beyond its margin line", "0", "no"],
-              ["exactly on its margin line", <M>{t`0 < a_n < C`}</M>, "yes; these give b"],
-              ["misses its margin (inside it, or misclassified)", <M>{t`a_n = C`}</M>, "yes"],
-            ]}
-          />
           <p>
-            What's the same as for the hard margin: <M>{t`\mathbf w = \sum a_ny_n\boldsymbol\phi(\mathbf x_n)`}</M> and z(x). What changed:{" "}
-            <M>{t`b = y_n - \mathbf w^\top\boldsymbol\phi(\mathbf x_n)`}</M> only for points with <M>{t`0 < a_n < C`}</M> (the ones exactly on
-            their margin line).
+            Why the cap at C makes sense: in the primal, C is the price of one unit of slack. A multiplier measures how hard a
+            constraint pushes on the solution, and no point can push harder than the price of simply violating its constraint.
+          </p>
+          <p>
+            The value of <M>{t`a_n`}</M> now tells you where a point is. A point <strong>beyond its margin line</strong> has{" "}
+            <M>{t`a_n = 0`}</M>: not a support vector, exactly as before. A point <strong>exactly on its margin line</strong> has{" "}
+            <M>{t`0 < a_n < C`}</M>: a support vector with no slack. A point that <strong>misses its margin</strong> (inside the band,
+            or on the wrong side) has <M>{t`a_n = C`}</M>, the cap: also a support vector, with slack ξ &gt; 0.
+          </p>
+          <p>
+            Everything else stays as for the hard margin: <M>{t`\mathbf w = \sum a_ny_n\boldsymbol\phi(\mathbf x_n)`}</M> and the
+            formula for z(x). One detail changes: b must be computed from a support vector with <M>{t`0 < a_n < C`}</M>, because only
+            those sit exactly on their margin line, where <M>{t`b = y_n - \mathbf w^\top\boldsymbol\phi(\mathbf x_n)`}</M> holds. A
+            point with <M>{t`a_n = C`}</M> has slack, so that equation is off by its ξ.
           </p>
           <H>A complete example you can compute by hand</H>
           <PyCell
@@ -366,44 +395,62 @@ print("linear SVM accuracy:", round(SVC(kernel="linear", C=1).fit(X, y).score(X,
       summary: "Valid kernels have PSD Gram matrices; linear, polynomial and Gaussian (RBF) kernels; γ trades underfitting against overfitting; one-vs-rest and one-vs-one for K classes.",
       body: () => (
         <>
+          <H>Why it matters</H>
+          <p>
+            With the dual and the kernel trick, choosing an SVM comes down to choosing a kernel and tuning one or two numbers. This
+            section covers the three kernels everyone uses, what their hyperparameters do to the boundary (a favourite figure
+            question), and how to go beyond two classes.
+          </p>
           <H>Which functions are valid kernels?</H>
           <p>
-            Not every function of two inputs is a kernel: it must be a dot product <M>{t`\boldsymbol\phi(\mathbf x)^\top\boldsymbol\phi(\mathbf x')`}</M>{" "}
-            for some φ. <strong>Mercer's theorem</strong> (1909): k is a valid kernel iff its Gram matrix is positive semi-definite for any
-            data. In practice we rarely check; we build new kernels from valid ones. If k₁ and k₂ are valid, so are:
+            Not every function of two inputs is a kernel: it must equal a dot product <M>{t`\boldsymbol\phi(\mathbf x)^\top\boldsymbol\phi(\mathbf x')`}</M>{" "}
+            for some φ, otherwise the dual's derivation doesn't hold. <strong>Mercer's theorem</strong> (1909) gives a test: k is a
+            valid kernel if and only if its Gram matrix is positive semi-definite for any data set. In practice nobody checks this by
+            hand. Instead, we build new kernels out of ones already known to be valid. If k₁ and k₂ are valid kernels, so are:
           </p>
-          <Table
-            head={["Construction", "Example use"]}
-            rows={[
-              [<M>{t`c\,k_1(\mathbf x, \mathbf x'),\ c > 0`}</M>, "rescaling"],
-              [<M>{t`f(\mathbf x)\,k_1(\mathbf x, \mathbf x')\,f(\mathbf x')`}</M>, "any f: reweighting points"],
-              [<M>{t`\exp(k_1(\mathbf x, \mathbf x'))`}</M>, "part of the Gaussian kernel"],
-              [<M>{t`k_1 + k_2,\quad k_1\cdot k_2`}</M>, "combining kernels"],
-              [<M>{t`\mathbf x^\top\mathbf A\mathbf x',\ \mathbf A`}</M>, "A positive semi-definite"],
-            ]}
-          />
+          <ul>
+            <li><M>{t`c\,k_1(\mathbf x, \mathbf x')`}</M> for any c &gt; 0 (rescaling a kernel);</li>
+            <li><M>{t`f(\mathbf x)\,k_1(\mathbf x, \mathbf x')\,f(\mathbf x')`}</M> for any function f;</li>
+            <li><M>{t`\exp(k_1(\mathbf x, \mathbf x'))`}</M> (one of the steps that shows the Gaussian kernel is valid);</li>
+            <li><M>{t`k_1 + k_2`}</M> and <M>{t`k_1\cdot k_2`}</M> (combining two kernels);</li>
+            <li><M>{t`\mathbf x^\top\mathbf A\mathbf x'`}</M>, if the matrix A is positive semi-definite.</li>
+          </ul>
           <H>Three kernels</H>
-          <Table
-            head={["Kernel", "Formula", "Features", "Hyperparameters", "Ellipses, C = 1"]}
-            rows={[
-              ["linear", <M>{t`\mathbf x^\top\mathbf x'`}</M>, "φ(x) = x, the linear SVM", "—", "51 training errors, 185 support vectors"],
-              ["polynomial", <M>{t`(\mathbf x^\top\mathbf x' + c)^d`}</M>, <>all monomials up to degree d: <M>{t`\binom{D+d}{d}`}</M></>, "degree d, coefficient c", "d = 2, c = 1: 2 errors, 18 support vectors"],
-              ["Gaussian / RBF", <M>{t`\exp(-\gamma\|\mathbf x - \mathbf x'\|^2)`}</M>, "infinitely many (one per power xᵐ in 1-D)", "γ: the reach of each support vector", "depends on γ (below)"],
-            ]}
-          />
           <p>
-            The Gaussian kernel is a <strong>similarity</strong>: ≈ 1 near a support vector, ≈ 0 far from it. With γ = 1: distance 1 gives
-            e⁻¹ = 0.368, distance 2 gives e⁻⁴ = 0.018. Infinitely many implicit features is something only the dual with a kernel can do.
+            <strong>The linear kernel</strong>, <M>{t`k(\mathbf x, \mathbf x') = \mathbf x^\top\mathbf x'`}</M>. No transformation,
+            φ(x) = x, so this is last week's linear SVM written in dual form. It has no hyperparameters besides C. On the two ellipses
+            it fails as expected: 51 training errors and 185 of 200 points as support vectors.
+          </p>
+          <p>
+            <strong>The polynomial kernel</strong>, <M>{t`k(\mathbf x, \mathbf x') = (\mathbf x^\top\mathbf x' + c)^d`}</M>. It hides
+            all monomials of the inputs up to degree d, <M>{t`\binom{D+d}{d}`}</M> features. Its hyperparameters are the degree d and
+            the coefficient c. With d = 2 and c = 1 the boundary can be any conic (ellipse, parabola, hyperbola), which is exactly
+            what the ellipses need: 2 training errors, 18 support vectors.
+          </p>
+          <p>
+            <strong>The Gaussian (RBF) kernel</strong>, <M>{t`k(\mathbf x, \mathbf x') = \exp(-\gamma\|\mathbf x - \mathbf x'\|^2)`}</M>.
+            Read it as a <strong>similarity</strong>: 1 when the two points coincide, falling toward 0 as they move apart. With γ = 1,
+            distance 1 gives e⁻¹ = 0.368 and distance 2 gives e⁻⁴ = 0.018. Its hidden feature space is infinite-dimensional (in 1-D,
+            one feature per power xᵐ), something only the dual with a kernel can handle. The prediction{" "}
+            <M>{t`z(\mathbf x) = \sum_n a_ny_n\,k(\mathbf x_n, \mathbf x) + b`}</M> becomes a sum of Gaussian bumps, one per support
+            vector, positive for class +1 and negative for class −1. The boundary is where the bumps cancel.
           </p>
           <RBFWidget />
-          <Table
-            head={["γ", "Each Gaussian", "Boundary", "Ellipses: training / validation accuracy"]}
-            rows={[
-              ["small (0.01)", "wide: every point reaches far", "too smooth: underfitting", "72.5% / 68%"],
-              ["medium (1)", "", "follows the classes", "98.5% / 100%"],
-              ["large (300)", "narrow bumps around single points", "islands around training points: overfitting", "100% / 88%"],
-            ]}
-          />
+          <H>What γ does</H>
+          <p>
+            γ sets how far each support vector's bump reaches. <strong>Small γ</strong> (0.01) gives wide bumps: every support vector
+            influences points far away, they all blur together, and the boundary is too smooth to follow the classes. That's
+            underfitting: on the ellipses, 72.5% training and 68% validation accuracy.
+          </p>
+          <p>
+            <strong>Large γ</strong> (300) gives narrow spikes: each training point only affects its immediate neighbourhood. The SVM
+            can draw a little island around single points and get every training point right, but a new point between the islands
+            is classified poorly. That's overfitting: 100% training, 88% validation.
+          </p>
+          <p>
+            <strong>A medium γ</strong> (1) gives bumps about the size of the gaps between points: the boundary follows the classes
+            smoothly. 98.5% training, 100% validation.
+          </p>
           <Callout kind="exam">
             The pattern to remember: <strong>training</strong> accuracy rises with γ (and with C); <strong>validation</strong> accuracy
             peaks in between. So γ and C are tuned on a validation set, never by training accuracy.
@@ -436,16 +483,29 @@ print(svm.predict(X_val[:3]))                 # the class: sign(z), mapped to 0/
             <code>svm.score(X_val, y_val)</code>.
           </p>
           <H>More than two classes</H>
-          <Table
-            head={["", "One-vs-rest", "One-vs-one"]}
-            rows={[
-              ["how", "K SVMs, each separates one class from all others", "one SVM per pair of classes; each votes, the most votes win"],
-              ["number of SVMs", "K", <><M>{t`\binom K2 = K(K-1)/2`}</M> (K = 10: 45)</>],
-              ["issues", "several SVMs may claim x and their z values have different scales; each trains on unbalanced data (1 class vs K − 1)", "many models for large K; ties need a rule"],
-              ["iris, poly kernel d = 2", "6 of 150 wrong", "6 of 150 wrong"],
-            ]}
-          />
+          <p>
+            An SVM separates two classes, labelled −1 and +1. There is no softmax to extend, so K classes are handled by training
+            several two-class SVMs and combining them. There are two standard ways.
+          </p>
+          <p>
+            <strong>One-vs-rest</strong> trains K SVMs. SVM k separates class k (+1) from all other classes together (−1). A new
+            point goes to the class whose SVM gives the largest score z. Two weaknesses: several SVMs may claim the point, and their z
+            values were trained separately, so they are not on a common scale; and each SVM trains on unbalanced data (one class
+            against K − 1 classes).
+          </p>
+          <p>
+            <strong>One-vs-one</strong> trains one SVM for every pair of classes, <M>{t`\binom K2 = K(K-1)/2`}</M> of them (K = 10:
+            45). Each one votes for one of its two classes, and the class with the most votes wins. Each SVM trains on a balanced,
+            smaller problem, but the number of models grows quadratically with K and ties need a rule. (scikit-learn's{" "}
+            <code>SVC</code> uses one-vs-one internally.)
+          </p>
+          <p>On iris (3 classes, petal length and width, polynomial kernel with d = 2, c = 1, C = 1) both get 6 of 150 flowers wrong.</p>
           <H>Neural network or SVM?</H>
+          <p>
+            The two approaches to non-linearity from the start of the lecture, side by side. The SVM's strengths are a convex problem
+            and few hyperparameters. Its weak spots are large data sets (the N × N Gram matrix) and inputs that are not fixed-length
+            vectors.
+          </p>
           <Table
             head={["", "Neural networks (learn φ)", "Non-linear SVMs (fix φ)"]}
             rows={[
