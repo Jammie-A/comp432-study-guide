@@ -1,6 +1,7 @@
-import { Callout, CodeWalk, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, Remember, CodeWalk, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { BPTTWidget } from "../widgets/l6";
+import { LSTMDiagram, UnrolledRNNDiagram } from "../components/diagrams";
 import { Lecture } from "./types";
 
 const t = String.raw;
@@ -61,7 +62,7 @@ export const lecture6: Lecture = {
           <p>
             <strong>Unfolding</strong> the recurrence means drawing one copy of <M>f</M> per time step:
           </p>
-          <MB>{t`\mathbf h_0 \xrightarrow{f(\mathbf x_1)} \mathbf h_1 \xrightarrow{f(\mathbf x_2)} \mathbf h_2 \xrightarrow{f(\mathbf x_3)} \cdots \xrightarrow{f(\mathbf x_T)} \mathbf h_T`}</MB>
+          <UnrolledRNNDiagram />
           <p>
             Unfolded, an RNN looks like a T-layer network, one layer per step, except that <strong>every layer has the same weights</strong>.
             This is <strong>weight sharing</strong> again: a CNN shares a small filter over positions; an RNN shares a whole network over
@@ -83,6 +84,14 @@ export const lecture6: Lecture = {
             been read yet. That is exactly right for prediction tasks (stock prices, auto-complete), where the future is unknown. When the
             whole input is known in advance, a bidirectional RNN can also look ahead (see "Bidirectional, stacked, variable lengths").
           </Think>
+          <Remember
+            items={[
+              "A sequence has a varying length T and its order matters.",
+              "An RNN applies the same network f at every step: h_t = f(x_t, h_{t−1}), starting from h_0 = 0.",
+              "The state h_t is the memory: a fixed-size summary of x_1, …, x_t.",
+              "Weight sharing over time: the parameter count does not depend on T.",
+            ]}
+          />
           <Slides lecture={6} pages="10–14" />
         </>
       ),
@@ -225,6 +234,14 @@ torch.allclose(h, h_T[0])              # True: the same loop, in one call
             and repeated multiplication by <M>{t`\mathbf W^{(\text{hh})}`}</M> could grow without bound. tanh adds the non-linearity
             (Lecture 4) and keeps every entry in (−1, 1).
           </Think>
+          <Remember
+            items={[
+              "h_t = tanh(W_in x_t + W_hh h_{t−1} + b): one MLP layer whose input is the pair (x_t, h_{t−1}).",
+              "Shapes with batch_first=True: X (N, T, D), states (N, T, H), h_T (1, N, H). In code, W x becomes x @ W.T.",
+              "Parameters of torch.nn.RNN(D, H): HD + H² + 2H (PyTorch keeps two bias vectors).",
+              "The steps must run in order: step t needs h_{t−1}.",
+            ]}
+          />
           <Slides lecture={6} pages="14–15" />
         </>
       ),
@@ -296,6 +313,14 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             Many-to-many regression: predictions (8, 250, 1) from <code>Linear(H, 1)</code> on all states; MSE against the next-day
             prices (8, 250, 1) gives one scalar, the average over all 2000 predictions.
           </Think>
+          <Remember
+            items={[
+              "Many-to-one: one prediction from the last state (classify a whole sequence).",
+              "Many-to-many: a prediction from every state, loss averaged over the steps (next-word or next-value prediction).",
+              "Sequence-to-sequence: an output of a different length, from an encoder–decoder (translation).",
+              "CrossEntropyLoss wants the classes in dimension 1: transpose (N, T, K) logits to (N, K, T).",
+            ]}
+          />
           <Slides lecture={6} pages="16–23" />
         </>
       ),
@@ -390,6 +415,14 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             The vanishing-gradients tutorial measures this: a vanilla RNN's input gradients fall by a constant factor per step and
             underflow to 0 before step 16 of 100, while an LSTM with an open forget gate keeps them.
           </FromLab>
+          <Remember
+            items={[
+              "BPTT is ordinary backprop on the unrolled graph; the shared weights add up one gradient contribution per step.",
+              "Each step back multiplies the gradient by W_hhᵀ diag(1 − h_t²). Over many steps that product vanishes (or explodes).",
+              "Vanishing means early inputs get no learning signal: the RNN can't learn long-range dependencies.",
+              "Exploding gradients: clip them. Vanishing gradients: use gated cells.",
+            ]}
+          />
           <Slides lecture={6} pages="25–28" />
         </>
       ),
@@ -418,15 +451,18 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
               [t`\text{affine}(\mathbf h, \mathbf x)`, <><M>{t`\mathbf W^{(\text{in})}\mathbf x + \mathbf W^{(\text{hh})}\mathbf h + \mathbf b`}</M>, a separate set of weights for each use</>],
             ]}
           />
-          <Table
-            head={["Gate values", "What happens"]}
-            rows={[
-              [<><M>{t`\mathbf f_t\approx 1,\ \mathbf i_t\approx 0`}</M></>, "old memory kept unchanged, as long as needed: the gradient passes through ×1"],
-              [<><M>{t`\mathbf f_t\approx 0,\ \mathbf i_t\approx 1`}</M></>, "memory overwritten by the candidate (like a vanilla RNN)"],
-              [<><M>{t`\mathbf f_t\approx 1,\ \mathbf i_t\approx 1`}</M></>, "keep and add: accumulate"],
-              [<>both ≈ 0</>, "memory erased, nothing written"],
-            ]}
-          />
+          <p>
+            Try the extreme gate values to see what the cell can do. With <M>{t`\mathbf f_t\approx 1`}</M> and{" "}
+            <M>{t`\mathbf i_t\approx 0`}</M>, the new memory equals the old one: the cell <strong>holds</strong> what it has, for as
+            many steps as needed, and the gradient flows back through it multiplied by 1. With <M>{t`\mathbf f_t\approx 0`}</M> and{" "}
+            <M>{t`\mathbf i_t\approx 1`}</M>, the old memory is dropped and replaced by the candidate: the cell <strong>overwrites</strong>,
+            which is what a vanilla RNN does every step. With both ≈ 1 the cell <strong>accumulates</strong>, keeping the old memory and
+            adding the new; with both ≈ 0 it <strong>erases</strong> its memory and writes nothing.
+          </p>
+          <p>
+            The point is that the gate values are not fixed: they are computed from the current input and state, so the network can
+            hold at one step and overwrite at the next, separately for every entry of the memory.
+          </p>
           <H>The LSTM</H>
           <p>
             The <strong>Long Short-Term Memory</strong> (Hochreiter & Schmidhuber, 1997) keeps two vectors per step: a{" "}
@@ -434,6 +470,7 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             which is rewritten every step. A third gate, the <strong>output gate</strong>, decides which part of the memory to show as{" "}
             <M>{t`\mathbf h_t`}</M>.
           </p>
+          <LSTMDiagram />
           <Formula
             sheet="no"
             title="LSTM, one step"
@@ -565,6 +602,14 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
             It is a coefficient for "how much to keep", which should be between 0 (drop) and 1 (keep). tanh would allow negative
             values, flipping the sign of the memory.
           </Think>
+          <Remember
+            items={[
+              "A gate is a sigmoid between 0 and 1 that scales a term entry by entry: how much to keep, how much to write.",
+              "LSTM: c_t = f ⊙ c_{t−1} + i ⊙ c̃_t and h_t = o ⊙ tanh(c_t). Along the memory path the gradient is only multiplied by f.",
+              "GRU: one state, two gates; h_t = z ⊙ h_{t−1} + (1 − z) ⊙ h̃_t. Cheaper, similar accuracy.",
+              "Parameters: LSTM 4 × (HD + H² + 2H), GRU 3 ×. A forget-gate bias of about 3 makes the LSTM remember by default.",
+            ]}
+          />
           <Slides lecture={6} pages="27–35" />
         </>
       ),
@@ -645,6 +690,13 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
             been transformed (and possibly faded) by the extra steps. Pack the sequences, or pick the state at each sequence's true last
             step.
           </Think>
+          <Remember
+            items={[
+              "Bidirectional: two RNNs, states concatenated (2H). Only when the whole input is known; never for predicting the future.",
+              "Stacked: each layer reads the states of the layer below. states = the top layer at every step; h_T = the last state of every layer.",
+              "Different lengths: pad to a rectangle, sort or bucket to pad less, pack so the RNN skips the padding and h_T is each sequence's real last state.",
+            ]}
+          />
           <Slides lecture={6} pages="37–41" />
         </>
       ),
@@ -795,6 +847,14 @@ for s in range(S_max):                  # weak spot 1: at most S_max words
             Assignment 7 trains an encoder–decoder on a copy task and a GRU with teacher forcing on sine waves, then lets it continue a
             wave by feeding its own predictions back.
           </FromLab>
+          <Remember
+            items={[
+              "The encoder reads the input; its last state (the context) starts the decoder, which generates the output word by word.",
+              "⟨eos⟩ tells the decoder when to stop; ⟨bos⟩ starts it; each step is fed the previous word.",
+              "Teacher forcing: in training feed the true previous word. At inference the model must use its own (exposure bias).",
+              "Attention: each decoder step reads its own weighted average of all encoder states (softmax weights that sum to 1).",
+            ]}
+          />
           <Slides lecture={6} pages="44–56" />
         </>
       ),

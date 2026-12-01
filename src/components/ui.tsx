@@ -116,6 +116,20 @@ export function Callout({ kind, children }: { kind: CalloutKind; children: React
   );
 }
 
+/** The few facts to carry away from a section, shown at its end. */
+export function Remember({ items }: { items: ReactNode[] }) {
+  return (
+    <div className="callout remember">
+      <div className="callout-label">What to remember</div>
+      <ol className="tight">
+        {items.map((it, i) => (
+          <li key={i}>{it}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /** Connects a lecture idea to where the labs practise it, with a link to the Labs section. */
 export function FromLab({ to, label, children }: { to: string; label: string; children: ReactNode }) {
   return (

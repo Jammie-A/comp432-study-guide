@@ -1,4 +1,4 @@
-import { Callout, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, Remember, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { RBFWidget } from "../widgets/l8";
 import { Lecture } from "./types";
@@ -81,6 +81,13 @@ export const lecture8: Lecture = {
             <M>{t`w_1x_1 + w_2x_2 + w_3x_1^2 + w_4x_2^2 + w_5x_1x_2 + b = 0`}</M>: a general conic section (ellipse, parabola, hyperbola),
             curved in the input plane.
           </Think>
+          <Remember
+            items={[
+              "No line separates the classes? Map x to more features φ(x); a line there is a curve in the input space.",
+              "Cover's theorem: in a higher dimension, classes are more likely to be linearly separable.",
+              "The catch: a QP with M unknowns costs about O(M³), and M can be huge.",
+            ]}
+          />
           <Slides lecture={8} pages="6–14" />
         </>
       ),
@@ -101,11 +108,17 @@ export const lecture8: Lecture = {
           </p>
           <H>Recap: KKT as a game</H>
           <p>
-            To minimize <M>{t`f(\boldsymbol\theta)`}</M> subject to <M>{t`g_n(\boldsymbol\theta)\ge0`}</M>: we pick θ to minimize{" "}
-            <M>{t`L = f - \sum_na_ng_n`}</M>; an opponent picks <M>{t`\mathbf a\ge0`}</M> to maximize it. A violated constraint (g &lt; 0) lets
-            the opponent send <M>{t`a_n\to\infty`}</M>; a satisfied one with room gets <M>{t`a_n = 0`}</M>; an active one (g = 0) leaves{" "}
-            <M>{t`a_n`}</M> to be set by stationarity. For the SVM with features:
+            Lecture 7 turned "minimize f(θ) subject to constraints <M>{t`g_n(\boldsymbol\theta)\ge0`}</M>" into a game. We choose θ
+            and want <M>{t`L = f - \sum_na_ng_n`}</M> to be small; an opponent then chooses the multipliers <M>{t`\mathbf a\ge0`}</M> to
+            make it large.
           </p>
+          <p>
+            The opponent's best answer depends on each constraint. If we break constraint n (<M>{t`g_n < 0`}</M>), the opponent sends{" "}
+            <M>{t`a_n\to\infty`}</M> and L becomes infinite, so we never break a constraint. If we satisfy it with room to spare
+            (<M>{t`g_n > 0`}</M>), the opponent's best choice is <M>{t`a_n = 0`}</M>. If we sit exactly on it (<M>{t`g_n = 0`}</M>), the
+            value of <M>{t`a_n`}</M> doesn't change L and is pinned down by the stationarity condition instead.
+          </p>
+          <p>For the SVM on lifted features, the game's function is:</p>
           <MB>{t`L(\mathbf w, b, \mathbf a) = \frac12\|\mathbf w\|^2 - \sum_{n=1}^Na_n\left[y_n(\mathbf w^\top\boldsymbol\phi(\mathbf x_n) + b) - 1\right],\qquad\mathbf w^\star, b^\star = \arg\min_{\mathbf w, b}\max_{\mathbf a\ge0}L`}</MB>
           <H>Strong duality: it doesn't matter who moves first</H>
           <MB>{t`\underbrace{\min_{\mathbf w, b}\max_{\mathbf a\ge0}L}_{\text{primal: we pick w, b first}} = \underbrace{\max_{\mathbf a\ge0}\min_{\mathbf w, b}L}_{\text{dual: the opponent picks a first}}`}</MB>
@@ -148,6 +161,14 @@ export const lecture8: Lecture = {
             ]}
           />
           <p>
+            How to read it. The first term, <M>{t`\sum_na_n`}</M>, rewards giving points large multipliers. The double sum takes some
+            of that reward back for every pair of points with positive multipliers, in proportion to how similar they are,{" "}
+            <M>{t`k(\mathbf x_n, \mathbf x_{n'})`}</M>. For two similar points of the <strong>same</strong> class (<M>{t`y_ny_{n'} = +1`}</M>)
+            this is a penalty: they carry the same information, so there's no need for both to be support vectors. For two similar
+            points of <strong>opposite</strong> classes (<M>{t`y_ny_{n'} = -1`}</M>) the sign flips: those are the pairs that sit close
+            to the boundary and define it, and they end up with the positive multipliers.
+          </p>
+          <p>
             It is a quadratic program in a: the outcome is the dual variables <M>{t`\mathbf a = (a_1,\dots,a_N)`}</M> instead of w and b.
             Typically only a few <M>{t`a_n`}</M> are positive: those points are the support vectors, and w and b depend on them alone.
           </p>
@@ -168,6 +189,14 @@ export const lecture8: Lecture = {
           <Think q="10,000 training points, 20 raw features, no lifting. Primal or dual?">
             Primal: 21 unknowns versus 10,000. The dual's N × N kernel matrix alone would have 10⁸ entries.
           </Think>
+          <Remember
+            items={[
+              "Strong duality lets us swap min and max: fix the multipliers a, minimize over w and b in closed form.",
+              "w = Σ a_n y_n φ(x_n) and Σ a_n y_n = 0.",
+              "The dual: maximize Σ a_n − ½ Σ Σ a_n a_n′ y_n y_n′ k(x_n, x_n′) subject to a_n ≥ 0 and Σ a_n y_n = 0.",
+              "N unknowns instead of M + 1, and the features only appear in dot products k(x, x′) = φ(x)ᵀφ(x′).",
+            ]}
+          />
           <Slides lecture={8} pages="3, 15–22" />
         </>
       ),
@@ -286,6 +315,13 @@ print(np.linalg.eigvalsh(K) >= -1e-9)         # all eigenvalues >= 0: PSD
             It is the dot product with <M>{t`\boldsymbol\phi(\mathbf x) = \mathbf x`}</M>: no transformation. The dual with it is last week's
             linear SVM.
           </Think>
+          <Remember
+            items={[
+              "A kernel computes φ(x)ᵀφ(x′) directly from x and x′, without building φ.",
+              "(xᵀx′ + 1)² in 2-D hides 6 features; the polynomial kernel of degree d hides C(D + d, d).",
+              "The Gram matrix K (N × N, K_nn′ = k(x_n, x_n′)) is all the dual needs; it is symmetric and positive semi-definite.",
+            ]}
+          />
           <Slides lecture={8} pages="24–32" />
         </>
       ),
@@ -385,6 +421,13 @@ print("linear SVM accuracy:", round(SVC(kernel="linear", C=1).fit(X, y).score(X,
           <Think q="A trained kernel SVM has 30 support vectors out of 1,000 training points. How many kernel evaluations does one prediction need?">
             30: one per support vector. The other 970 have <M>{t`a_n = 0`}</M> and are not even stored by scikit-learn.
           </Think>
+          <Remember
+            items={[
+              "Predict with z(x) = Σ a_n y_n k(x_n, x) + b over the support vectors only; ŷ = sign(z).",
+              "Soft margin: the same dual with 0 ≤ a_n ≤ C.",
+              "a_n = 0: beyond the margin. 0 < a_n < C: on the margin line (use these for b). a_n = C: inside the margin or misclassified.",
+            ]}
+          />
           <Slides lecture={8} pages="34–41" />
         </>
       ),
@@ -528,6 +571,14 @@ print(svm.predict(X_val[:3]))                 # the class: sign(z), mapped to 0/
             Assignment 8 fits linear, polynomial and RBF SVCs on 1-D toy data and on breast cancer data, where the scale of the features
             matters (the RBF kernel uses distances, so a feature measured in thousands dominates one measured in fractions: standardize).
           </FromLab>
+          <Remember
+            items={[
+              "Valid kernel ⇔ PSD Gram matrix for any data (Mercer); build new kernels from valid ones.",
+              "Linear (the linear SVM), polynomial (d, c), Gaussian/RBF exp(−γ‖x − x′‖²).",
+              "Large γ or C: training accuracy up, risk of overfitting. Small: smoother boundary, risk of underfitting. Tune on the validation set.",
+              "K classes: one-vs-rest (K SVMs) or one-vs-one (K(K − 1)/2 SVMs that vote).",
+            ]}
+          />
           <Slides lecture={8} pages="43–53" />
         </>
       ),

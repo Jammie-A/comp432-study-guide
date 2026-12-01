@@ -35,7 +35,11 @@ export function PageTerms({ here }: { here: string }) {
   useLayoutEffect(() => {
     const article = ref.current?.closest("article");
     if (!article) return;
-    const text = article.innerText.toLowerCase();
+    // The pager's "← previous / next →" titles name other sections; their terms don't belong to this page.
+    let text = article.innerText;
+    const pager = article.querySelector<HTMLElement>(".pager");
+    if (pager) text = text.replace(pager.innerText, "");
+    text = text.toLowerCase();
     setFound(glossary.filter((g) => !g.basic && names(g).some((n) => wordRe(n).test(text))));
     setOpen(null);
   }, [here]);

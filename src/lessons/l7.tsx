@@ -1,6 +1,7 @@
-import { Callout, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, Remember, FromLab, Formula, H, M, MB, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { LossCompareWidget, MarginWidget } from "../widgets/l7";
+import { MarginDiagram } from "../components/diagrams";
 import { Lecture } from "./types";
 
 const t = String.raw;
@@ -79,6 +80,13 @@ export const lecture7: Lecture = {
             Nothing: the boundary is determined by the support vectors alone. (Logistic regression, in contrast, depends on every training
             point.)
           </Think>
+          <Remember
+            items={[
+              "Many lines separate separable classes; the SVM takes the one with the largest margin (distance to the nearest point).",
+              "Only the nearest points, the support vectors, decide where the line goes.",
+              "Same score as logistic regression, z = wᵀx + b, but labels are ±1, the output is sign(z), and there is no probability.",
+            ]}
+          />
           <Slides lecture={7} pages="7–19" />
         </>
       ),
@@ -182,6 +190,13 @@ export const lecture7: Lecture = {
             z doubles, but ‖w‖ doubles too, so r is unchanged; the boundary 2(w⊤x + b) = 0 is the same line. This scale invariance is the
             key to the next section.
           </Think>
+          <Remember
+            items={[
+              "w is perpendicular to the boundary and points to the z > 0 side.",
+              "Signed distance of a point: r = z(x)/‖w‖.",
+              "y_n·r_n is positive exactly when x_n is correctly classified; the margin is the smallest y_n·r_n.",
+            ]}
+          />
           <Slides lecture={7} pages="20–28" />
         </>
       ),
@@ -253,6 +268,7 @@ export const lecture7: Lecture = {
             <strong>margin lines</strong> <M>{t`z = +1`}</M> and <M>{t`z = -1`}</M>, the dashed lines in the figures, one on each side
             of the solid boundary <M>{t`z = 0`}</M>. Iris: <M>{t`\|\mathbf w\| = 1.53`}</M>, margin <M>{t`1/1.53\approx0.65`}</M> cm.
           </p>
+          <MarginDiagram />
           <H>Step 3: max of 1/‖w‖ = min of ½‖w‖²</H>
           <p>
             Making <M>{t`1/\|\mathbf w\|`}</M> as large as possible is the same as making <M>{t`\|\mathbf w\|`}</M> as small as
@@ -300,6 +316,13 @@ export const lecture7: Lecture = {
             No line satisfies every <M>{t`y_nz(\mathbf x_n)\ge 1`}</M>: the problem is <strong>infeasible</strong> and the solver reports
             failure (in the tutorial, CVXOPT stops without a solution and the code raises a ValueError). The soft margin fixes this.
           </Think>
+          <Remember
+            items={[
+              "Scaling (w, b) changes nothing, so fix the scale with y·z = 1 for the nearest points; then the margin is 1/‖w‖.",
+              "Hard-margin SVM: minimize ½‖w‖² subject to y_n(wᵀx_n + b) ≥ 1 for every n.",
+              "It is a convex quadratic program; with overlapping classes it has no solution (infeasible).",
+            ]}
+          />
           <Slides lecture={7} pages="30–38" />
         </>
       ),
@@ -417,6 +440,14 @@ export const lecture7: Lecture = {
           <Think q="In the KKT example with c = 0, which case applies?">
             Both: a = 0 gives θ = (0, 0), which has g = 0 too. The constraint is exactly tight but not needed (the multiplier is 0).
           </Think>
+          <Remember
+            items={[
+              "Equality constraint: L = f + a·g, set every derivative to zero, then use the constraint.",
+              "Inequality g ≥ 0: L = f − a·g with a ≥ 0 (note the minus sign).",
+              "KKT: stationarity, complementary slackness (a·g = 0), feasibility (g ≥ 0), a ≥ 0.",
+              "Recipe: write L, solve stationarity, split into cases (a = 0 or g = 0), throw away infeasible cases, compare f.",
+            ]}
+          />
           <Slides lecture={7} pages="40–45" />
         </>
       ),
@@ -548,6 +579,14 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
           <Think q="A training point has a_n = 0. You move it a little (staying beyond its margin line). Does the SVM change?">
             No. Its term <M>{t`a_ny_n\mathbf x_n`}</M> is zero in w, and it doesn't fix b. Only support vectors matter.
           </Think>
+          <Remember
+            items={[
+              "w = Σ a_n y_n x_n: the weights are a mix of training points.",
+              "Σ a_n y_n = 0: a condition on the multipliers (it doesn't give b).",
+              "Complementary slackness: a_n > 0 only for points on their margin line, the support vectors.",
+              "b = y_n − wᵀx_n from any support vector.",
+            ]}
+          />
           <Slides lecture={7} pages="47–49" />
         </>
       ),
@@ -683,6 +722,14 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             Hinge: both 0, beyond the margin. Logistic: ln(1 + e⁻²) = 0.127 vs ln(1 + e⁻⁵) = 0.007; small but never exactly zero, so every
             point keeps pulling on logistic regression.
           </Think>
+          <Remember
+            items={[
+              "Slack ξ_n ≥ 0 lets a point fall short of its margin line; minimize ½‖w‖² + C Σ ξ_n.",
+              "Large C: narrow margin, few violations, risk of overfitting. Small C: wide margin, many support vectors, risk of underfitting.",
+              "At the optimum ξ_n = max(0, 1 − y_n z_n), the hinge loss, so the soft margin is unconstrained hinge loss + L2.",
+              "Logistic regression is the same with the logistic loss, which never reaches 0, so every point keeps pulling.",
+            ]}
+          />
           <Slides lecture={7} pages="52–63" />
         </>
       ),
