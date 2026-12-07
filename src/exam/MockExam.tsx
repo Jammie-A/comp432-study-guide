@@ -40,20 +40,20 @@ const figures: Record<FigureId, () => ReactNode> = {
 
 type Mode = "full" | "quick" | "samples" | "deep" | "new" | "midterm";
 const modeName: Record<Mode, string> = {
-  full: "Full mock exam (lectures 1–9)",
+  full: "Full mock exam (lectures 1–10)",
   quick: "Quick practice",
   samples: "The handout examples",
   deep: "Deep-understanding practice",
-  new: "Lectures 6–9 only",
+  new: "Lectures 6–10 only",
   midterm: "Mock midterm (lectures 1–5)",
 };
 
 // Questions per lecture. The midterm had 31 questions on lectures 1–5 plus 2 bonus; the full mock keeps
-// that size and spreads it over all eight lectures (the final's exact split isn't published).
+// that size and spreads it over all ten lectures (the final's exact split isn't published).
 const PLANS: Record<"full" | "quick" | "new" | "midterm", Record<number, number>> = {
-  full: { 1: 2, 2: 3, 3: 4, 4: 4, 5: 4, 6: 3, 7: 4, 8: 3, 9: 4 },
-  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 2, 9: 2 },
-  new: { 6: 5, 7: 5, 8: 5, 9: 5 },
+  full: { 1: 2, 2: 3, 3: 3, 4: 3, 5: 4, 6: 3, 7: 3, 8: 3, 9: 4, 10: 3 },
+  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2, 10: 2 },
+  new: { 6: 4, 7: 4, 8: 4, 9: 4, 10: 4 },
   midterm: { 1: 4, 2: 7, 3: 7, 4: 6, 5: 7 },
 };
 // Real exam: 90 points of work in a 120-minute slot.
@@ -244,11 +244,11 @@ export function MockExam() {
       <div className="exam-modes">
         <button onClick={() => start("full")}>
           <b>Full mock exam</b>
-          <span>31 questions on lectures 1–9 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
+          <span>31 questions on lectures 1–10 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
         </button>
         <button onClick={() => start("new")}>
-          <b>Lectures 6–9 only</b>
-          <span>20 questions on RNNs, SVMs, kernels and trees, ≈ 1 h</span>
+          <b>Lectures 6–10 only</b>
+          <span>20 questions on RNNs, SVMs, kernels, trees, K-means and Gaussians, ≈ 1 h</span>
         </button>
         <button onClick={() => start("quick")}>
           <b>Quick practice</b>

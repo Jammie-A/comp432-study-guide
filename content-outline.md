@@ -132,6 +132,16 @@ Notation (L1 p3): x scalar, **x** vector, **X** matrix, N examples, D features, 
 - p46–64: bagging vs boosting; AdaBoost (ε, α = ln((1−ε)/ε), weight update, sign of say-weighted vote); stumps; digits by depth (15.1%, ≈2%, 17.4%); worked example on four points (ln 3, ln 5, ln 4)
 - p68–71: exam practice: Split 2, I = 0.32; regression tree changes for all x ≤ 4; vote of [tree_1, tree_1, tree_2] = 60%; AdaBoost new error 0.5
 
+## Lecture 10 (handout-5.pdf) — Unsupervised learning: K-means, density estimation, Gaussians
+- p5–13: supervised vs unsupervised; three flavours; distances (5, 25, 7, ≈4.50); K-means steps; iris run J 354.5 → 52.1 → 31.5 → 31.4, 144/150
+- p14–22: variables r (one-hot) and μ; objective J (toy J = 50); K^N (3^150 ≈ 3.7·10^71), discrete r; coordinate descent; nearest centroid (flower 117: 3.38/1.37/0.26); cluster mean; EM; by hand 50, 14, 9, 4; KMeans in scikit-learn
+- p23–28: initialization (random, K-means++, n_init; J 533 vs 4853); elbow (26391, 3414, 1432, 533, 500); pros/cons; ring fails (116/200); DBSCAN, hierarchical, fuzzy
+- p29–42: density p(x); random variables; PDF (0.68, peak 4.4); expectation/variance (die 3.5, 35/12); Bayes rule (iris 0/36/64%, priors 0.3/0.6/0.1 → versicolor); curse of dimensionality (1, 70, 934, 9891 empty); MLE; i.i.d. product
+- p43–49: 1-D Gaussian; central limit theorem (dice); 2-D dice; multivariate Gaussian; covariance; Σ shapes (eigenvectors, √eigenvalues)
+- p50–56: NLL; μ̂ = sample mean (setosa 1.46); σ̂² with 1/N (0.030, 0.17); by hand 1, 2, 6 → 3, 14/3; np.var vs torch.var (4.67 vs 7.0)
+- p57–63: bias; sample mean unbiased; E[σ̂²_MLE] = (N−1)/N σ²; Bessel; estimator variance (0.20 vs 0.02); MSE = bias² + variance
+- p66–69: exam practice: lazy estimator (E: unbiased, 4); Gaussian fit to 0, 3, 4, 6, 12 (μ 5, σ 4); log-likelihood −4605.2; exponential λ = 1/3
+
 ## Labs 6–8 tutorials (comp432/Labs)
 - Hyperparameter search: train/validate/test loop; manual sweep (U-shaped, log scale); 4 × 4 grid (best lr 0.1, H 512, 3.5%); random search (log-uniform, 16 trials, 3.2%, test 3.8%); parallel coordinates; GridSearchCV / RandomizedSearchCV / PredefinedSplit; 5-fold cross_val_score
 - Vanishing gradients: running products of random factors and matrices; DeepMLP gradient norms (sigmoid ~10⁷ gap, ReLU, batch norm flat, skips); RNN input-gradient norms, GRU/LSTM, forget bias 3

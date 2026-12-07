@@ -212,3 +212,49 @@ export function MarginDiagram() {
     </Diagram>
   );
 }
+
+/** K-means by hand (Lecture 10): points 0, 1, 2, 5, 7 with K = 2, one row per step. */
+export function KMeansHandDiagram() {
+  const X = (v: number) => 130 + v * 60;
+  const pts = [0, 1, 2, 5, 7];
+  const rows: { name: string; mu: [number, number]; r: number[]; J: string }[] = [
+    { name: "1 assign", mu: [5, 7], r: [0, 0, 0, 0, 1], J: "J = 50" },
+    { name: "2 update", mu: [2, 7], r: [0, 0, 0, 0, 1], J: "J = 14" },
+    { name: "3 assign", mu: [2, 7], r: [0, 0, 0, 1, 1], J: "J = 9" },
+    { name: "4 update", mu: [1, 6], r: [0, 0, 0, 1, 1], J: "J = 4" },
+  ];
+  const col = ["var(--c1)", "var(--c2)"];
+  return (
+    <Diagram
+      viewBox="0 0 640 300"
+      label="K-means by hand on the points 0, 1, 2, 5 and 7 with two clusters: four rows show the assignments and centroids after each step, with J falling from 50 to 4."
+      caption={
+        <>
+          Each row is one step. Dots are the points, coloured by their cluster; triangles are the two centroids μ₁ and μ₂. An
+          assignment step recolours points (in step 3 the point 5 switches to cluster 2, because it is closer to 7 than to 2); an
+          update step moves each triangle to the mean of its colour. J falls at every step and stops changing after step 4.
+        </>
+      }
+    >
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((v) => (
+        <text key={v} x={X(v)} y={290} textAnchor="middle" fontSize={11} fill="var(--muted)">{v}</text>
+      ))}
+      {rows.map((row, i) => {
+        const y = 40 + i * 64;
+        return (
+          <g key={row.name}>
+            <text x={10} y={y + 5} fontSize={13}>{row.name}</text>
+            <line x1={X(-0.3)} y1={y} x2={X(7.3)} y2={y} stroke="var(--border)" strokeWidth={1.5} />
+            {pts.map((p, n) => (
+              <circle key={p} cx={X(p)} cy={y} r={7} fill={col[row.r[n]]} />
+            ))}
+            {row.mu.map((m, k) => (
+              <path key={k} d={`M${X(m)},${y - 10} l-8,-14 h16 z`} fill={col[k]} stroke="var(--text)" strokeWidth={1} />
+            ))}
+            <text x={630} y={y + 5} textAnchor="end" fontSize={13} fontWeight={600}>{row.J}</text>
+          </g>
+        );
+      })}
+    </Diagram>
+  );
+}

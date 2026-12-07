@@ -1,4 +1,4 @@
-// Mock-exam questions for Lectures 6–9 and Labs 6–8, in the midterm's format: five options,
+// Mock-exam questions for Lectures 6–10 and Labs 6–8, in the midterm's format: five options,
 // exactly one correct, no calculator needed. `sample` marks the handouts' own "Exam practice" questions.
 import type { ExamQuestion } from "./questions";
 
@@ -453,6 +453,98 @@ y_hat = (votes.sum(axis=0) >= 2).astype(int)        # two or more of three agree
     options: ["+1", "−1", "0", "it depends on the sample weights", "it depends on ε₃ only"],
     answer: 0,
     explain: r`$\ln3 - \ln5 + \ln4 = \ln\tfrac{12}{5} > 0$, so +1. The two stumps voting +1 together have more say ($\ln 12$) than the one voting −1 ($\ln 5$).`,
+  },
+  // ---------------------------------------------------------------- Lecture 10
+  {
+    id: "l10-sample-lazy", lecture: 10, section: "l10/bias-variance", points: 2, sample: true,
+    prompt: r`A dataset holds $N = 10$ samples, drawn i.i.d. from a Gaussian with mean $\mu$ and variance $\sigma^2 = 4$. A lazy estimator of $\mu$ keeps only the first sample, $\hat\mu = x_1$, and ignores the other nine. Is $\hat\mu$ biased, and what is its variance?`,
+    options: ["biased, variance 0.4", "biased, variance 4", "unbiased, variance 0", "unbiased, variance 0.4", "unbiased, variance 4"],
+    answer: 4,
+    explain: r`$\mathbb E[x_1] = \mu$, so it is unbiased; its variance is that of one sample, $\sigma^2 = 4$. (D) is the sample mean of all ten: $\sigma^2/N = 0.4$.`,
+  },
+  {
+    id: "l10-sample-fit", lecture: 10, section: "l10/gaussian-mle", points: 3, sample: true,
+    prompt: r`Maximum likelihood fits a 1-D Gaussian to the samples 0, 3, 4, 6 and 12. Which mean and standard deviation does the fit have? (On the slide this was a figure question: pick the panel whose dashed mean and shaded 68% band match.)`,
+    options: [r`$\hat\mu = 4,\ \hat\sigma = 4$`, r`$\hat\mu = 5,\ \hat\sigma = 4$`, r`$\hat\mu = 5,\ \hat\sigma = 16$`, r`$\hat\mu = 5,\ \hat\sigma = 2$`, r`$\hat\mu = 6,\ \hat\sigma = 4$`],
+    answer: 1,
+    explain: r`$\hat\mu = 25/5 = 5$ (the mean, not the median 4). Squared deviations 25, 4, 1, 1, 49 sum to 80, so $\hat\sigma^2 = 16$ and $\hat\sigma = 4$: the band runs from 1 to 9.`,
+  },
+  {
+    id: "l10-sample-log", lecture: 10, section: "l10/gaussian-mle", points: 2, sample: true,
+    prompt: r`A model gives each of 1000 i.i.d. samples the density $p(x_n\mid\theta) = 0.01$. Which number is closest to what the last line prints? ($\ln 0.01 \approx -4.605$, $\ln 10 \approx 2.303$.)`,
+    code: r`import numpy as np
+p = np.full(1000, 0.01)        # p(x_n | theta) for every n
+print(np.prod(p))              # the likelihood: prints 0.0
+print(np.log(np.prod(p)))      # its log: prints -inf
+print(np.sum(np.log(p)))       # log-likelihood, computed directly`,
+    options: [r`$-\infty$`, "−4605.2", "−4.6", "2.3", "4605.2"],
+    answer: 1,
+    explain: r`The sum of logs never forms the tiny product: $1000\cdot\ln 0.01 = -4605.2$. (A) is the log of the underflowed product.`,
+  },
+  {
+    id: "l10-sample-exp", lecture: 10, section: "l10/gaussian-mle", points: 4, sample: true,
+    prompt: r`Waiting times 1, 2 and 6 minutes are assumed i.i.d. with the exponential density $p(x\mid\lambda) = \lambda e^{-\lambda x}$ for $x \ge 0$, $\lambda > 0$. Which $\lambda$ does maximum likelihood give?`,
+    options: ["1/9", "1/3", "1/2", "5/9", "3"],
+    answer: 1,
+    explain: r`NLL $J(\lambda) = -N\ln\lambda + \lambda\sum_n x_n$. Setting $-N/\lambda + \sum_n x_n = 0$ gives $\hat\lambda = N/\sum_n x_n = 3/9 = 1/3$: one over the mean waiting time.`,
+  },
+  {
+    id: "l10-kmeans-hand", lecture: 10, section: "l10/kmeans-derivation", points: 3,
+    prompt: r`K-means with $K = 2$ on the points 0, 2, 3, 9, 11, starting from the centroids $\mu_1 = 0$ and $\mu_2 = 2$. Where are the centroids when it stops?`,
+    options: [r`$\mu_1 = 0,\ \mu_2 = 6.25$`, r`$\mu_1 = 1,\ \mu_2 = 10$`, r`$\mu_1 = 5/3,\ \mu_2 = 10$`, r`$\mu_1 = 2.5,\ \mu_2 = 10$`, r`$\mu_1 = 1.25,\ \mu_2 = 8.5$`],
+    answer: 2,
+    explain: r`Assign: {0}, {2, 3, 9, 11}; update: 0 and 6.25. Assign: 2 and 3 are closer to 0 than to 6.25, so {0, 2, 3}, {9, 11}; update: 5/3 and 10. Assign again: no change, stop.`,
+  },
+  {
+    id: "l10-bayes", lecture: 10, section: "l10/density", points: 2,
+    prompt: r`For a new $x$: $p(x\mid A) = 0.3$, $p(x\mid B) = 0.1$, with priors $P(A) = 0.2$, $P(B) = 0.8$. Which class has the larger posterior, and what is it?`,
+    options: ["A, 75%", "A, 43%", "B, 57%", "B, 80%", "B, 25%"],
+    answer: 2,
+    explain: r`Products $0.3\cdot0.2 = 0.06$ and $0.1\cdot0.8 = 0.08$; $0.08/0.14 \approx 57\%$. The likelihood favours A, but the prior overturns it.`,
+  },
+  {
+    id: "l10-var-code", lecture: 10, section: "l10/gaussian-mle", points: 2,
+    prompt: r`What does this print?`,
+    code: r`import numpy as np; import torch
+x = np.array([2.0, 4.0, 6.0, 8.0])
+print(np.var(x), torch.var(torch.tensor(x)).item())`,
+    options: ["5.0 5.0", "5.0 6.666…", "6.666… 5.0", "20.0 20.0", "2.236… 2.581…"],
+    answer: 1,
+    explain: r`Squared deviations from 5: 9, 1, 1, 9, sum 20. np.var divides by N = 4 (5.0); torch.var by N − 1 = 3 (6.67).`,
+  },
+  {
+    id: "l10-curse", lecture: 10, section: "l10/density", points: 2,
+    prompt: r`A histogram density estimate uses 10 bins per feature on $D = 6$ features, with 1000 training samples. At least what fraction of the cells is empty?`,
+    options: ["0%", "10%", "90%", "99.9%", "it depends on the data only"],
+    answer: 3,
+    explain: r`$10^6$ cells, and 1000 samples can fill at most 1000 of them: at least $1 - 10^{-3} = 99.9\%$ are empty. The curse of dimensionality.`,
+  },
+  {
+    id: "l10-cov", lecture: 10, section: "l10/gaussian", points: 2,
+    prompt: r`A 2-D Gaussian has $\boldsymbol\Sigma = \begin{bmatrix}4 & 0\\ 0 & 1\end{bmatrix}$. What do its curves of equal density look like?`,
+    options: ["circles", "ellipses twice as long along x₁ as along x₂, axis-aligned", "ellipses four times as long along x₁, axis-aligned", "ellipses tilted at 45°", "ellipses twice as long along x₂"],
+    answer: 1,
+    explain: r`Diagonal Σ: axis-aligned. The axes' lengths go with the square roots of the eigenvalues, $\sqrt4 = 2$ and $\sqrt1 = 1$. (C) forgets the square root.`,
+  },
+  {
+    id: "l10-bias-var", lecture: 10, section: "l10/bias-variance", points: 2,
+    prompt: r`Data sets of $N = 3$ samples are drawn from a Gaussian with variance $\sigma^2 = 9$. On average over the data sets, what is the maximum-likelihood variance $\frac1N\sum_n(x_n - \hat\mu)^2$?`,
+    options: ["3", "4.5", "6", "9", "13.5"],
+    answer: 2,
+    explain: r`$\mathbb E[\hat\sigma^2_{\text{MLE}}] = \tfrac{N-1}{N}\sigma^2 = \tfrac23\cdot9 = 6$. Dividing by $N - 1 = 2$ instead would give 9 on average (Bessel's correction).`,
+  },
+  {
+    id: "l10-coord", lecture: 10, section: "l10/kmeans-derivation", points: 2,
+    prompt: r`Which statement about K-means is true?`,
+    options: [
+      "Each iteration can increase J, but it decreases on average",
+      "No step increases J, but the result may be a local minimum that depends on the start",
+      "It always finds the global minimum of J",
+      "It minimizes J by gradient descent on the assignments",
+      "The best K is the one with the lowest final J",
+    ],
+    answer: 1,
+    explain: r`Coordinate descent: each step is optimal for its own variables, so J never rises; but it can stop in a poor local minimum, which is why we restart (n_init). (E) is wrong: J only falls as K grows.`,
   },
   // ---------------------------------------------------------------- Labs 6–8
   {
