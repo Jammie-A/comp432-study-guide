@@ -59,12 +59,15 @@ export const lecture3: Lecture = {
           <MB>{t`\mathbf a^\top\mathbf b = \sum_{m=1}^M a_mb_m = \|\mathbf a\|_2\,\|\mathbf b\|_2\cos\angle(\mathbf a,\mathbf b), \qquad \|\mathbf a\|_2 = \sqrt{\mathbf a^\top\mathbf a}`}</MB>
           <DotProductWidget />
           <p>
-            Slide examples with <M>{t`\mathbf b = (3,1)`}</M>: <M>{t`\mathbf a = (1,2)`}</M> gives 5 (positive),
-            <M>{t`(-1,3)`}</M> gives 0 (orthogonal), <M>{t`(-2,1)`}</M> gives −5 (negative).
+            In words: positive if the two vectors point in a similar direction, 0 if they are at a right angle, negative if they
+            point in opposite directions. Slide examples with <M>{t`\mathbf b = (3,1)`}</M>:
+            <M>{t`\ (1,2)\cdot(3,1) = 3 + 2 = 5`}</M>, <M>{t`\ (-1,3)\cdot(3,1) = -3 + 3 = 0`}</M>,
+            <M>{t`\ (-2,1)\cdot(3,1) = -6 + 1 = -5`}</M>.
           </p>
           <Callout kind="intuition">
             Geometrically, the linear model is a <strong>hyperplane</strong>: a line for D = 1, a plane for D = 2. Its normal vector
-            in <M>{t`(\mathbf x, \hat y)`}</M>-space is <M>{t`(\mathbf w, -1)`}</M>.
+            (the vector at a right angle to it) in <M>{t`(\mathbf x, \hat y)`}</M>-space is <M>{t`(\mathbf w, -1)`}</M>, because{" "}
+            <M>{t`\hat y = \mathbf w^\top\mathbf x + b`}</M> can be written as <M>{t`\mathbf w^\top\mathbf x - 1\cdot\hat y = -b`}</M>.
           </Callout>
           <H>Math → code</H>
           <PyCell
@@ -189,12 +192,17 @@ print("grad", grad.round(4), " theta_1", theta, " J_1", round(((X @ theta - y)**
           </p>
           <H>The loss is quadratic</H>
           <MB>{t`J(\theta) = \tfrac1N(\tilde{\mathbf X}\theta-\mathbf y)^\top(\tilde{\mathbf X}\theta-\mathbf y) = \tfrac1N\big(\theta^\top\tilde{\mathbf X}^\top\tilde{\mathbf X}\theta - 2\mathbf y^\top\tilde{\mathbf X}\theta + \mathbf y^\top\mathbf y\big)`}</MB>
+          <p>
+            This is <M>{t`(a-b)^2 = a^2 - 2ab + b^2`}</M> for vectors. The highest power of θ is 2, so for a single parameter it
+            would be a parabola. For several parameters it is a bowl.
+          </p>
           <H>The analytical solution (normal equations)</H>
+          <p>At the bottom of the bowl every slope is 0. So set the gradient to 0 and solve for θ:</p>
           <Steps
             steps={[
               { title: "Set the gradient to zero", body: <MB>{t`\tfrac2N\tilde{\mathbf X}^\top(\tilde{\mathbf X}\theta - \mathbf y) = \mathbf 0`}</MB> },
-              { title: "Multiply out, drop 2/N", body: <MB>{t`\tilde{\mathbf X}^\top\tilde{\mathbf X}\,\theta = \tilde{\mathbf X}^\top\mathbf y`}</MB> },
-              { title: "Solve (if X̃ᵀX̃ is invertible)", body: <MB>{t`\theta^\star = (\tilde{\mathbf X}^\top\tilde{\mathbf X})^{-1}\tilde{\mathbf X}^\top\mathbf y`}</MB> },
+              { title: "Drop the factor 2/N and multiply out", body: <><MB>{t`\tilde{\mathbf X}^\top\tilde{\mathbf X}\,\theta - \tilde{\mathbf X}^\top\mathbf y = \mathbf 0\quad\Rightarrow\quad\tilde{\mathbf X}^\top\tilde{\mathbf X}\,\theta = \tilde{\mathbf X}^\top\mathbf y`}</MB><p>The factor 2/N can go because it isn't 0: the rest must be 0.</p></> },
+              { title: "Multiply both sides by the inverse of X̃ᵀX̃ (if it exists)", body: <><MB>{t`\theta^\star = (\tilde{\mathbf X}^\top\tilde{\mathbf X})^{-1}\tilde{\mathbf X}^\top\mathbf y`}</MB><p>This is the matrix version of solving a·θ = c by dividing by a. Now the numbers, for the data x = (1, 3, 5) and y = (0.2, 1.1, 1.7) from the previous page.</p></> },
               { title: "Numbers: X̃ᵀX̃", body: <MB>{t`\begin{pmatrix}1&3&5\\1&1&1\end{pmatrix}\begin{pmatrix}1&1\\3&1\\5&1\end{pmatrix} = \begin{pmatrix}1+9+25 & 1+3+5\\ 1+3+5 & 3\end{pmatrix} = \begin{pmatrix}35&9\\9&3\end{pmatrix}`}</MB> },
               { title: "Numbers: X̃ᵀy", body: <MB>{t`\begin{pmatrix}0.2+3.3+8.5\\0.2+1.1+1.7\end{pmatrix} = \begin{pmatrix}12\\3\end{pmatrix}`}</MB> },
               { title: "2×2 inverse: swap diagonal, negate off-diagonal, divide by determinant", body: <MB>{t`\det = 35\cdot3 - 9\cdot9 = 24,\qquad (\tilde{\mathbf X}^\top\tilde{\mathbf X})^{-1} = \tfrac1{24}\begin{pmatrix}3&-9\\-9&35\end{pmatrix}`}</MB> },
@@ -212,21 +220,49 @@ print("grad", grad.round(4), " theta_1", theta, " J_1", round(((X @ theta - y)**
               ["\\text{constant}", "for linear regression H doesn't depend on θ: the bowl has one fixed shape"],
             ]}
           />
-          <p>Running example: <M>{t`\mathbf H = \tfrac23\begin{pmatrix}35&9\\9&3\end{pmatrix}`}</M>.</p>
+          <Steps
+            title="Where H comes from, and its numbers"
+            steps={[
+              { title: "Start from the gradient", body: <MB>{t`\nabla_\theta J = \tfrac2N\tilde{\mathbf X}^\top\tilde{\mathbf X}\,\theta - \tfrac2N\tilde{\mathbf X}^\top\mathbf y`}</MB> },
+              { title: "Differentiate once more", body: <p>The first part is "matrix times θ", so its derivative is the matrix, just as the derivative of c·θ is c. The second part contains no θ, so it disappears. What is left is H.</p> },
+              { title: "Running example (N = 3)", body: <MB>{t`\mathbf H = \tfrac23\begin{pmatrix}35&9\\9&3\end{pmatrix} \approx \begin{pmatrix}23.3&6\\6&2\end{pmatrix}`}</MB> },
+              { title: "Read it", body: <p>The slope along w changes quickly (23.3), the slope along b slowly (2). So the bowl is steep in one direction and flat in the other.</p> },
+            ]}
+          />
           <H>Convexity</H>
           <p>A function is <strong>convex</strong> if it only bends upward. Then any local minimum is the global minimum: gradient zero means done. Two equivalent pictures:</p>
           <MB>{t`\underbrace{J(t\theta + (1-t)\theta') \le tJ(\theta) + (1-t)J(\theta')}_{\text{every chord lies above the graph}}\qquad \underbrace{J(\theta')\ge J(\theta) + \nabla J(\theta)^\top(\theta'-\theta)}_{\text{every tangent lies below the graph}}`}</MB>
           <p>
-            And with the Hessian: convex ⇔ <strong>H is positive semi-definite (PSD)</strong>: <M>{t`\mathbf v^\top\mathbf H\mathbf v \ge 0`}</M> for all v, θ.
-            For linear regression:
+            Left: take two points θ and θ′ and connect them with a straight line (a chord). For t between 0 and 1,{" "}
+            <M>{t`t\theta + (1-t)\theta'`}</M> is a point between them. The curve must not rise above the chord. Right: a tangent
+            touches the curve at θ, and the curve never falls below it.
+          </p>
+          <p>
+            With one parameter, "bends upward" means that the second derivative is never negative. With several, the number{" "}
+            <M>{t`\mathbf v^\top\mathbf H\mathbf v`}</M> is the curvature if you walk in direction v. So: convex ⇔ this number is ≥ 0 for
+            every direction v, at every θ. Such an H is called <strong>positive semi-definite (PSD)</strong>. For linear regression
+            it always holds, because the number turns out to be a squared length:
           </p>
           <MB>{t`\mathbf v^\top\tfrac2N\tilde{\mathbf X}^\top\tilde{\mathbf X}\mathbf v = \tfrac2N(\tilde{\mathbf X}\mathbf v)^\top(\tilde{\mathbf X}\mathbf v) = \tfrac2N\|\tilde{\mathbf X}\mathbf v\|_2^2 \ge 0 \quad\Rightarrow\quad \text{convex } \checkmark`}</MB>
           <H>Condition number</H>
           <p>
-            The eigenvalues of H measure curvature along its principal directions. The <strong>condition number</strong>
-            <M>{t`\kappa = \lambda_{\max}/\lambda_{\min}`}</M> says how elongated the bowl is. Larger κ → slower GD (the narrow-valley
-            problem from Lecture 2). Pre-processing the data (e.g. centering features) can reduce κ.
+            A bowl has a steepest and a flattest direction. The curvatures in these two directions are the largest and the
+            smallest <strong>eigenvalue</strong> of H, written <M>{t`\lambda_{\max}`}</M> and <M>{t`\lambda_{\min}`}</M>. Their ratio is
+            the <strong>condition number</strong> <M>{t`\kappa = \lambda_{\max}/\lambda_{\min}`}</M>. κ = 1 is a round bowl; a large κ is a
+            long narrow valley.
           </p>
+          <Steps
+            title="Eigenvalues and κ of the running example"
+            steps={[
+              { title: "For a 2×2 matrix, the eigenvalues solve this equation", body: <MB>{t`\lambda^2 - (a+d)\,\lambda + (ad-bc) = 0\qquad\text{for } \begin{pmatrix}a&b\\c&d\end{pmatrix}`}</MB> },
+              { title: "Put in H", body: <MB>{t`a+d = 23.33+2 = 25.33,\qquad ad-bc = 23.33\cdot2 - 6\cdot6 = 10.67`}</MB> },
+              { title: "Solve the quadratic equation", body: <MB>{t`\lambda = \frac{25.33\pm\sqrt{25.33^2 - 4\cdot10.67}}{2} = \frac{25.33\pm24.48}{2}\ \Rightarrow\ \lambda_{\max}\approx24.9,\ \lambda_{\min}\approx0.43`}</MB> },
+              { title: "Condition number", body: <MB>{t`\kappa = \frac{24.9}{0.43} \approx 58`}</MB> },
+              { title: "What it means for gradient descent", body: <p>From Lecture 2, η must stay below 2/h in every direction. The steepest one decides: η &lt; 2/24.9 ≈ 0.08. In the flat direction the curvature is 58 times smaller, so with this η progress there is very slow.</p> },
+              { title: "A shortcut", body: <p>If H is diagonal, the eigenvalues are simply the diagonal entries. For J = θ₁² + 3θ₂², H = diag(2, 6) and κ = 3.</p> },
+            ]}
+          />
+          <p>Standardizing or centering the features makes κ smaller, so gradient descent becomes faster.</p>
           <LossBowlWidget />
           <H>Math → code</H>
           <PyCell
@@ -306,6 +342,15 @@ print("Hessian eigenvalues:", eig, " kappa =", eig.max() / eig.min())
               [t`(1-y_n)\ln(1-\hat y_n)`, "active only when y = 0: penalizes a large ŷ"],
             ]}
           />
+          <Steps
+            title="Why BCE is the cross-entropy with two classes"
+            steps={[
+              { title: "Two classes, two probabilities", body: <p>The model gives ŷ to class 1, so class 0 gets the rest: 1 − ŷ.</p> },
+              { title: "The label as a one-hot vector", body: <p>(1 − y, y): for y = 1 it is (0, 1), for y = 0 it is (1, 0).</p> },
+              { title: "Cross-entropy: minus label × ln(probability), added up", body: <MB>{t`-\big[(1-y)\ln(1-\hat y) + y\ln\hat y\big]`}</MB> },
+              { title: "Only one term survives", body: <p>For y = 1 the loss is −ln ŷ. For y = 0 it is −ln(1 − ŷ). In both cases: minus the log of the probability of the correct class.</p> },
+            ]}
+          />
           <H>Worked example (slide 28)</H>
           <Steps
             title="A versicolor (y = 0) with x̃ = (4.0, 1.3, 1), θ = (1, 1, −5)"
@@ -360,7 +405,7 @@ print(f"z = {z:.2f}, y_hat = {y_hat:.3f}, J_n = {J_n:.3f}")
           <Steps
             title="Chain: θ → zₙ → ŷₙ → Jₙ"
             steps={[
-              { title: "Loss w.r.t. prediction (d/du of ln u is 1/u)", body: <><MB>{t`\frac{\partial J_n}{\partial\hat y_n} = -\frac{y_n}{\hat y_n} + \frac{1-y_n}{1-\hat y_n}`}</MB><p>Common denominator <M>{t`\hat y_n(1-\hat y_n)`}</M>:</p><MB>{t`= \frac{-y_n(1-\hat y_n) + (1-y_n)\hat y_n}{\hat y_n(1-\hat y_n)} = \frac{-y_n + y_n\hat y_n + \hat y_n - y_n\hat y_n}{\hat y_n(1-\hat y_n)} = \frac{\hat y_n - y_n}{\hat y_n(1-\hat y_n)}`}</MB></> },
+              { title: "Loss with respect to the prediction (the derivative of ln u is 1/u)", body: <><p>In the second term the inside is 1 − ŷ, whose derivative is −1. That turns its minus into a plus.</p><MB>{t`\frac{\partial J_n}{\partial\hat y_n} = -\frac{y_n}{\hat y_n} + \frac{1-y_n}{1-\hat y_n}`}</MB><p>Common denominator <M>{t`\hat y_n(1-\hat y_n)`}</M>:</p><MB>{t`= \frac{-y_n(1-\hat y_n) + (1-y_n)\hat y_n}{\hat y_n(1-\hat y_n)} = \frac{-y_n + y_n\hat y_n + \hat y_n - y_n\hat y_n}{\hat y_n(1-\hat y_n)} = \frac{\hat y_n - y_n}{\hat y_n(1-\hat y_n)}`}</MB></> },
               { title: "Prediction w.r.t. logit (sigmoid derivative)", body: <MB>{t`\frac{\partial\hat y_n}{\partial z_n} = \hat y_n(1-\hat y_n)`}</MB> },
               { title: "Logit w.r.t. parameters", body: <MB>{t`\frac{\partial z_n}{\partial\theta} = \tilde{\mathbf x}_n`}</MB> },
               { title: "Multiply: the ŷ(1−ŷ) terms cancel!", body: <MB>{t`\nabla_\theta J_n = \frac{\hat y_n - y_n}{\hat y_n(1-\hat y_n)}\cdot\hat y_n(1-\hat y_n)\cdot\tilde{\mathbf x}_n = (\hat y_n - y_n)\,\tilde{\mathbf x}_n`}</MB> },
@@ -381,7 +426,10 @@ print(f"z = {z:.2f}, y_hat = {y_hat:.3f}, J_n = {J_n:.3f}")
           <H>Why no closed form, and is it still convex?</H>
           <p>
             Setting <M>{t`\frac1N\tilde{\mathbf X}^\top(\sigma(\tilde{\mathbf X}\theta) - \mathbf y) = 0`}</M>: θ is trapped inside the
-            non-linear σ, so we can't isolate it. → Gradient descent. The Hessian now depends on θ, but is still PSD:
+            non-linear σ, so we can't isolate it. → Gradient descent. Is the loss still convex? Differentiate the gradient
+            once more. In <M>{t`(\hat y_n - y_n)\tilde{\mathbf x}_n`}</M> only <M>{t`\hat y_n = \sigma(z_n)`}</M> depends on θ, and its
+            derivative is <M>{t`\hat y_n(1-\hat y_n)\,\tilde{\mathbf x}_n`}</M>. This gives the Hessian below. Every term in the last sum is
+            a number ≥ 0 times a square, so the curvature is never negative: convex.
           </p>
           <MB>{t`\mathbf H(\theta) = \tfrac1N\tilde{\mathbf X}^\top\mathbf S\tilde{\mathbf X},\quad \mathbf S = \mathrm{diag}\big(\hat y_n(1-\hat y_n)\big),\qquad \mathbf v^\top\mathbf H\mathbf v = \tfrac1N\sum_n\underbrace{\hat y_n(1-\hat y_n)}_{\ge0}(\tilde{\mathbf x}_n^\top\mathbf v)^2\ge0`}</MB>
           <H>Math → code (slide 35)</H>

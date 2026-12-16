@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useMemo, useState } from "react";
 import { lectures } from "../lessons";
 import { isCourseLecture } from "../pages";
 import { lectureShort } from "../lessons/types";
-import { Rich } from "../quiz/Quiz";
+import { Explain, Rich } from "../quiz/Quiz";
 import { ExamQuestion, FigureId, examPool } from "./questions";
 import { examPool6to8 } from "./questions-6to8";
 import { privateExam } from "../private";
@@ -345,7 +345,8 @@ function ExamCard({ q, n, picked, onPick, review }: { q: ExamQuestion; n: number
       )}
       {review && (
         <div className="qexplain">
-          <strong>Answer: {letters[order.indexOf(q.answer)]}.</strong> <Rich text={relabel(q.explain, order)} />{" "}
+          <strong>Answer: {letters[order.indexOf(q.answer)]}.</strong>
+          <Explain text={relabel(q.explain, order)} />
           <a href={`#/${q.section}`}>Review this section →</a>
         </div>
       )}

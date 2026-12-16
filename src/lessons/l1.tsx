@@ -214,7 +214,7 @@ print("y = 2x - 20  :", mse(2, -20))
           <H>Why it matters</H>
           <p>
             For classification, the model outputs a <strong>probability per class</strong>, e.g. (cat 0.3, dog 0.5, bird 0.2). The
-            prediction is the most probable class (<strong>argmax</strong>). How do we score this?
+            prediction is the most probable class, here dog. Picking the position of the largest value is called <strong>argmax</strong>. How do we score this?
           </p>
           <H>Accuracy</H>
           <Formula
@@ -245,6 +245,11 @@ print("y = 2x - 20  :", mse(2, -20))
             rows={[["x₁", "0.0", "1.0", "0.0"], ["x₂", "0.9", "0.1", "0.0"], ["x₃", "0.1", "0.5", "0.4"]]}
           />
           <H>Categorical cross-entropy (CCE)</H>
+          <p>
+            The idea: look at the probability p the model gave to the <em>correct</em> class, and turn it into a penalty with −ln p.
+            The log does exactly what we want: p = 1 costs −ln 1 = 0, p = 0.5 costs 0.69, p = 0.1 costs 2.30, and as p goes to 0 the
+            cost goes to infinity. (New to logs? See <a href="#/start/math">The math you need</a>.)
+          </p>
           <Formula
             plain="For each example, take minus the log of the probability the model gave to the correct class (the one-hot y picks it out), then average over the examples. Confident and right gives about 0; confident and wrong gives a large value."
             tex={t`\text{CCE} = -\frac1N\sum_{n=1}^N\sum_{k=1}^K y_{n,k}\ln(p_{n,k}) = -\frac1N\sum_{n=1}^N\mathbf y_n^\top\ln(\mathbf p_n)`}
@@ -260,7 +265,7 @@ print("y = 2x - 20  :", mse(2, -20))
             title="Term by term for x₁ (Lecture 2, slide 3)"
             steps={[
               { title: "Label and prediction", body: <MB>{t`\mathbf y_1 = (0, 1, 0),\qquad \mathbf p_1 = (0.3, 0.5, 0.2)`}</MB> },
-              { title: "Take −ln of each probability", body: <MB>{t`-\ln\mathbf p_1 = (1.20,\ 0.69,\ 1.61)`}</MB> },
+              { title: "Take −ln of each probability", body: <><MB>{t`-\ln\mathbf p_1 = (-\ln0.3,\ -\ln0.5,\ -\ln0.2) = (1.20,\ 0.69,\ 1.61)`}</MB><p>These come from a calculator. In the exam you don't have one, so answers stay in the form <M>{t`-\ln0.5 = \ln2`}</M>, or the values are given.</p></> },
               { title: "Dot product with the one-hot label picks the correct class", body: <MB>{t`\mathbf y_1^\top(-\ln\mathbf p_1) = 0\cdot1.20 + 1\cdot0.69 + 0\cdot1.61 = 0.69`}</MB> },
             ]}
           />

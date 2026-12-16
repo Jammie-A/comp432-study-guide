@@ -105,9 +105,16 @@ export const lecture2: Lecture = {
           />
 
           <H>Why the gradient points uphill</H>
-          <p>Take a small step of length <M>\epsilon</M> in some unit direction <M>{t`\mathbf{d}`}</M>. A Taylor expansion says:</p>
-          <MB>{t`J(\theta+\epsilon \mathbf d) - J(\theta) \approx \epsilon\,(\nabla_\theta J)^\top \mathbf d = \epsilon\,\|\nabla_\theta J\|\cos\alpha`}</MB>
-          <p>where <M>\alpha</M> is the angle between the step and the gradient. So the change in loss depends only on <M>{t`\cos\alpha`}</M>:</p>
+          <p>Take a small step of length <M>\epsilon</M> in some direction <M>{t`\mathbf{d}`}</M>. How much does J change?</p>
+          <Steps
+            title="The change in loss for a small step"
+            steps={[
+              { title: "One parameter: change ≈ slope × distance", body: <p>If the slope is 2 and we move by 0.01, J changes by about 0.02. This holds for small steps, where the curve is almost a straight line.</p> },
+              { title: "Several parameters: add up the changes", body: <><MB>{t`\text{change in }J \approx \frac{\partial J}{\partial\theta_1}\cdot\epsilon d_1 + \dots + \frac{\partial J}{\partial\theta_P}\cdot\epsilon d_P = \epsilon\,(\nabla_\theta J)^\top\mathbf d`}</MB><p>Slope times distance for each parameter, added up: a dot product.</p></> },
+              { title: "A dot product is length × length × cos(angle)", body: <><MB>{t`\epsilon\,(\nabla_\theta J)^\top\mathbf d = \epsilon\,\|\nabla_\theta J\|\cdot\|\mathbf d\|\cdot\cos\alpha = \epsilon\,\|\nabla_\theta J\|\cos\alpha`}</MB><p>α is the angle between the step and the gradient. <M>{t`\mathbf d`}</M> only gives a direction, so its length is 1.</p></> },
+            ]}
+          />
+          <p>The step length and the gradient are fixed, so the direction matters only through <M>{t`\cos\alpha`}</M>, which lies between −1 and 1:</p>
           <Table
             head={["Direction d", "α", "cos α", "Effect on J"]}
             rows={[
@@ -121,8 +128,8 @@ export const lecture2: Lecture = {
           <Steps
             title={t`Gradient of J(θ) = θ₁² + 3θ₂² at θ = (1, 2)`}
             steps={[
-              { title: "Partial derivative w.r.t. θ₁ (treat θ₂ as a constant)", body: <MB>{t`\frac{\partial J}{\partial\theta_1} = 2\theta_1 = 2\cdot 1 = 2`}</MB> },
-              { title: "Partial derivative w.r.t. θ₂ (treat θ₁ as a constant)", body: <MB>{t`\frac{\partial J}{\partial\theta_2} = 6\theta_2 = 6\cdot 2 = 12`}</MB> },
+              { title: "Partial derivative with respect to θ₁ (treat θ₂ as a constant)", body: <><MB>{t`\frac{\partial J}{\partial\theta_1} = 2\theta_1 + 0 = 2\cdot 1 = 2`}</MB><p>θ₁² becomes 2θ₁. The term 3θ₂² is a constant here, so its derivative is 0.</p></> },
+              { title: "Partial derivative with respect to θ₂ (treat θ₁ as a constant)", body: <><MB>{t`\frac{\partial J}{\partial\theta_2} = 0 + 3\cdot2\theta_2 = 6\theta_2 = 6\cdot 2 = 12`}</MB><p>The rules used here are on <a href="#/start/math">The math you need</a>.</p></> },
               { title: "Stack them into the gradient", body: <MB>{t`\nabla_\theta J = \begin{pmatrix}2\\12\end{pmatrix}`}</MB> },
               { title: "Interpret", body: <p>J rises 6× faster along θ₂ than along θ₁ here. To go downhill fastest, move in direction <M>{t`-\nabla J = (-2,-12)`}</M>.</p> },
               { title: "Check numerically (finite differences)", body: <p>With ε = 0.001: <M>{t`\frac{J(1.001, 2) - J(1,2)}{0.001} = \frac{13.002001 - 13}{0.001} \approx 2.001`}</M> ✓ (exact value 2 when ε → 0).</p> },
@@ -196,10 +203,20 @@ print("numerical:", numerical_grad(J, theta))
             ]}
           />
           <p>The algorithm: choose η, initialize θ randomly → compute the gradient → update θ → good enough? If not, repeat.</p>
+          <Steps
+            title="Which learning rates work? (for a bowl J = ½hθ²)"
+            steps={[
+              { title: "Gradient", body: <><MB>{t`J'(\theta) = \tfrac12 h\cdot2\theta = h\,\theta`}</MB><p>h is the curvature: the larger h, the steeper the bowl.</p></> },
+              { title: "Put it into the update and factor out θ", body: <MB>{t`\theta_{t+1} = \theta_t - \eta\,h\,\theta_t = (1-\eta h)\,\theta_t`}</MB> },
+              { title: "So each step multiplies θ by the number 1 − ηh", body: <p>The minimum is at θ = 0. We get closer whenever this number lies between −1 and 1, because then the size of θ shrinks.</p> },
+              { title: "Solve for η", body: <><MB>{t`1-\eta h > -1\ \Rightarrow\ \eta h < 2\ \Rightarrow\ \eta < \frac2h`}</MB><p>(1 − ηh &lt; 1 is true for every positive η.)</p></> },
+              { title: "Read the result", body: <p>Factor between 0 and 1: θ walks straight to the minimum. Between −1 and 0: it jumps from side to side, but still gets closer. Below −1: every jump is longer than the last, and it diverges.</p> },
+            ]}
+          />
           <H>Visual</H>
           <GD1DWidget />
           <Think q="For J(θ) = 1.5θ², the update is θ ← θ − η·3θ = (1 − 3η)θ. For which η does θ shrink towards 0?">
-            θ shrinks when |1 − 3η| &lt; 1, i.e. 0 &lt; η &lt; 2/3. For η = 1/3 it jumps to 0 in one step. Between 1/3 and 2/3 it
+            Here h = 3. θ shrinks when the factor 1 − 3η lies between −1 and 1, so when 0 &lt; η &lt; 2/3. For η = 1/3 it jumps to 0 in one step. Between 1/3 and 2/3 it
             overshoots and flips sign each step but still converges. Above 2/3 it grows: divergence.
           </Think>
           <H>Worked example</H>
@@ -208,8 +225,8 @@ print("numerical:", numerical_grad(J, theta))
             steps={[
               { title: "Gradient formula", body: <MB>{t`J'(\theta) = 3\theta`}</MB> },
               { title: "Step 1", body: <MB>{t`\theta_1 = -1.8 - 0.1\cdot(3\cdot -1.8) = -1.8 + 0.54 = -1.26`}</MB> },
-              { title: "Step 2", body: <MB>{t`\theta_2 = -1.26 - 0.1\cdot(-3.78) = -0.882`}</MB> },
-              { title: "Step 3", body: <MB>{t`\theta_3 = -0.882 - 0.1\cdot(-2.646) = -0.6174`}</MB> },
+              { title: "Step 2: the gradient is now 3 · (−1.26) = −3.78", body: <MB>{t`\theta_2 = -1.26 - 0.1\cdot(-3.78) = -1.26 + 0.378 = -0.882`}</MB> },
+              { title: "Step 3: the gradient is now 3 · (−0.882) = −2.646", body: <MB>{t`\theta_3 = -0.882 - 0.1\cdot(-2.646) = -0.882 + 0.2646 = -0.6174`}</MB> },
               { title: "Pattern", body: <p>Each step multiplies θ by (1 − 0.3) = 0.7. Steps get <em>smaller</em> automatically as we approach the minimum, because the gradient shrinks.</p> },
             ]}
           />
@@ -255,9 +272,9 @@ for t in range(5):
           <H>Deriving the gradient, step by step</H>
           <Steps
             steps={[
-              { title: "Chain rule: J depends on w only through ŷₙ", body: <MB>{t`\frac{\partial J}{\partial w} = \frac1N\sum_n \frac{\partial (\hat y_n - y_n)^2}{\partial \hat y_n}\cdot\frac{\partial \hat y_n}{\partial w}`}</MB> },
-              { title: "Outer derivative: d/du of u² is 2u", body: <MB>{t`\frac{\partial (\hat y_n - y_n)^2}{\partial \hat y_n} = 2(\hat y_n - y_n)`}</MB> },
-              { title: "Inner derivatives of ŷₙ = w xₙ + b", body: <MB>{t`\frac{\partial \hat y_n}{\partial w} = x_n, \qquad \frac{\partial \hat y_n}{\partial b} = 1`}</MB> },
+              { title: "Chain rule: J depends on w only through ŷₙ", body: <><p>"Derivative of the outside times derivative of the inside". The outside is the square, the inside is the prediction. The average <M>{t`\frac1N\sum_n`}</M> just stays in front.</p><MB>{t`\frac{\partial J}{\partial w} = \frac1N\sum_n \frac{\partial (\hat y_n - y_n)^2}{\partial \hat y_n}\cdot\frac{\partial \hat y_n}{\partial w}`}</MB></> },
+              { title: "Derivative of the outside: u² becomes 2u", body: <MB>{t`\frac{\partial (\hat y_n - y_n)^2}{\partial \hat y_n} = 2(\hat y_n - y_n)`}</MB> },
+              { title: "Derivative of the inside, ŷₙ = w xₙ + b", body: <><MB>{t`\frac{\partial \hat y_n}{\partial w} = x_n, \qquad \frac{\partial \hat y_n}{\partial b} = 1`}</MB><p>For w, the input xₙ is a constant factor and b disappears. For b, the term w·xₙ disappears.</p></> },
               { title: "Put it together", body: <MB>{t`\frac{\partial J}{\partial w} = \frac2N\sum_n(\hat y_n - y_n)\,x_n, \qquad \frac{\partial J}{\partial b} = \frac2N\sum_n(\hat y_n - y_n)`}</MB> },
               { title: "Read it in words", body: <p>"Average of (error × input)" for w, "average of error" for b, times 2. Big errors on big inputs push w the most.</p> },
             ]}
@@ -318,8 +335,9 @@ for epoch in range(epochs):
             the update. This "off by one" detail is a typical code-reading question.
           </Think>
           <Callout kind="exam">
-            Try changing <code>lr</code> to <code>0.1</code> and run again: the loss explodes. Then explain why using the
-            learning-rate section: here <M>{t`\eta`}</M> is above <M>{t`2/\lambda_{\max}`}</M> of the loss's curvature.
+            Try changing <code>lr</code> to <code>0.1</code> and run again: the loss explodes. The reason is the limit{" "}
+            <M>{t`\eta < 2/h`}</M> from the learning-rate section. In its steepest direction this loss has the curvature h ≈ 24.9,
+            so η must stay below 2/24.9 ≈ 0.08. (Lecture 3 shows how to compute that curvature.)
           </Callout>
           <FromLab to="labs/from-scratch" label="Linear & logistic regression from scratch">
             Lab 3 writes this loop in matrix form, with the gradient{" "}
@@ -429,6 +447,10 @@ for epoch in range(5):
               [t`h_1\theta_1`, "small → GD crawls along the valley"],
             ]}
           />
+          <p>
+            Reading the matrix form: the matrix multiplies θ₁ by h₁ and θ₂ by h₂, and the dot product with θ then gives
+            h₁θ₁² + h₂θ₂². The ½ cancels the 2 from the square in the gradient.
+          </p>
           <Formula
             plain="Keep a running velocity: at each step the old velocity shrinks by the factor ρ and the new gradient pushes it downhill; then the parameters move by the velocity. Consistent directions build up speed, zig-zags cancel out."
             title="Momentum update"
@@ -436,7 +458,7 @@ for epoch in range(5):
             symbols={[
               [t`\mathbf v`, <>the "velocity": the step we actually take. Starts at <M>{t`\mathbf v_0 = 0`}</M>.</>],
               [t`\rho \in [0,1)`, "momentum term: how much of the previous step to keep. ρ = 0 gives plain GD."],
-              [t`\rho\,\mathbf v_t`, "the memory: an exponentially decaying average of past gradients"],
+              [t`\rho\,\mathbf v_t`, "the memory: what is left of the previous steps. Older steps have been multiplied by ρ more often, so they count less."],
             ]}
           />
           <Callout kind="intuition">
@@ -444,6 +466,15 @@ for epoch in range(5):
             that <strong>flip sign</strong> each step (across the valley) <strong>cancel</strong>. Physics view: GD is a massless ball in
             honey; momentum gives the ball mass (inertia).
           </Callout>
+          <Steps
+            title="How much faster? A gradient g that never changes"
+            steps={[
+              { title: "The velocity builds up", body: <MB>{t`v_1 = -\eta g,\qquad v_2 = \rho v_1 - \eta g = -\eta g\,(1+\rho),\qquad v_3 = -\eta g\,(1+\rho+\rho^2),\ \dots`}</MB> },
+              { title: "In the end it stops changing: new velocity = old velocity", body: <MB>{t`v = \rho\,v - \eta g`}</MB> },
+              { title: "Solve for v", body: <MB>{t`v - \rho v = -\eta g\ \Rightarrow\ (1-\rho)\,v = -\eta g\ \Rightarrow\ v = -\frac{\eta g}{1-\rho}`}</MB> },
+              { title: "With ρ = 0.9", body: <p>1 / (1 − 0.9) = 10, so the steps become up to 10 times as long as those of plain GD.</p> },
+            ]}
+          />
           <H>Visual</H>
           <ValleyWidget />
           <H>Worked example</H>
@@ -506,6 +537,15 @@ for t in range(3):
             ]}
           />
           <MB>{t`\text{SGD:}\quad \theta_{t+1} = \theta_t - \eta\,\mathbf g_{\mathcal B_t}(\theta_t)`}</MB>
+          <Steps
+            title="What 'correct on average' means, with N = 4 and B = 2"
+            steps={[
+              { title: "Say the gradients of the 4 single examples are 1, 3, 5, 7", body: <p>The exact gradient is their average: (1 + 3 + 5 + 7) / 4 = 4.</p> },
+              { title: "A minibatch of 2 averages only two of them", body: <p>Examples 1 and 2 give (1 + 3) / 2 = 2. Examples 2 and 4 give (3 + 7) / 2 = 5. Each one is a bit off: that is the noise.</p> },
+              { title: "Average over all 6 possible minibatches", body: <MB>{t`\frac{2 + 3 + 4 + 4 + 5 + 6}{6} = 4`}</MB> },
+              { title: "Conclusion", body: <p>Single minibatches are wrong in random directions, but on average they give the exact gradient. That is what "unbiased" means.</p> },
+            ]}
+          />
           <H>Epochs, steps and batches</H>
           <p>
             An <strong>epoch</strong> is one full pass through the data. Each epoch: shuffle the data, cut it into
@@ -618,6 +658,7 @@ for epoch in range(2):
               { title: "Second moment (square each entry first)", body: <MB>{t`\mathbf g\odot\mathbf g = (0.04,\ 16),\quad \mathbf s_1 = 0.001\cdot(0.04, 16) = (0.00004,\ 0.016)`}</MB> },
               { title: "Square root, per entry", body: <MB>{t`\sqrt{\mathbf s_1} \approx (0.00632,\ 0.1265)`}</MB> },
               { title: "Step, per entry", body: <MB>{t`\frac{0.1}{\sqrt{\mathbf s_1}}\odot\mathbf v_1 \approx \left(\frac{0.1\cdot0.02}{0.00632},\ \frac{0.1\cdot(-0.4)}{0.1265}\right) \approx (0.316,\ -0.316)`}</MB> },
+              { title: "Why the size of g cancels", body: <MB>{t`\frac{v}{\sqrt s} = \frac{0.1\,g}{\sqrt{0.001\,g^2}} = \frac{0.1\,g}{0.0316\,|g|} = \pm3.16`}</MB> },
               { title: "What to notice", body: <p>The gradients differed by a factor of 20, yet both parameters moved by the <strong>same</strong> amount. Adam normalizes away the gradient's scale: each parameter effectively gets its own learning rate.</p> },
             ]}
           />

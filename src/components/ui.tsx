@@ -61,28 +61,29 @@ export function Formula({
 
 export type Step = { title: ReactNode; body: ReactNode };
 
-/** A worked solution revealed one step at a time. */
-export function Steps({ steps, title }: { steps: Step[]; title?: string }) {
-  const [shown, setShown] = useState(1);
-  const done = shown >= steps.length;
+/** A derivation or worked solution, fully written out. `problem` hides the solution until asked, so it can be tried first. */
+export function Steps({ steps, title, problem }: { steps: Step[]; title?: string; problem?: boolean }) {
+  const [open, setOpen] = useState(!problem);
   return (
     <div className="steps">
       {title && <div className="steps-title">{title}</div>}
-      <ol>
-        {steps.slice(0, shown).map((s, i) => (
-          <li key={i} className={i === shown - 1 ? "step current" : "step"}>
-            <div className="step-title">{s.title}</div>
-            <div className="step-body">{s.body}</div>
-          </li>
-        ))}
-      </ol>
-      <div className="steps-controls">
-        <button disabled={done} onClick={() => setShown(shown + 1)}>
-          {done ? "All steps shown" : `Next step (${shown}/${steps.length})`}
-        </button>
-        {!done && <button className="ghost" onClick={() => setShown(steps.length)}>Show all</button>}
-        {shown > 1 && <button className="ghost" onClick={() => setShown(1)}>Restart</button>}
-      </div>
+      {open && (
+        <ol>
+          {steps.map((s, i) => (
+            <li key={i} className="step">
+              <div className="step-title">{s.title}</div>
+              <div className="step-body">{s.body}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {problem && (
+        <div className="steps-controls">
+          <button className={open ? "ghost" : undefined} aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Hide solution" : "Show solution"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

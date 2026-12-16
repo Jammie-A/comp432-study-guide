@@ -126,6 +126,136 @@ print(round(J_loop, 4), round(J_vec, 4))
       ),
     },
     {
+      id: "math",
+      title: "The math you need",
+      summary: "Powers and logs, slopes, the chain rule, and matrix products: the few rules every derivation in the course uses, each with numbers.",
+      body: () => (
+        <>
+          <H>Why it matters</H>
+          <p>
+            The lectures use a handful of rules without explaining them. They are all here, each with a small example. Come back
+            to this page whenever a step in a derivation isn't clear.
+          </p>
+          <H>1. Powers of e, and the logarithm</H>
+          <p>
+            <M>e</M> is a fixed number, about 2.718. The natural logarithm <M>\ln</M> is the reverse of <M>{t`e^x`}</M>: it answers
+            "e to what power gives this number?". So <M>{t`\ln(e^x) = x`}</M> and <M>{t`e^{\ln x} = x`}</M>.
+          </p>
+          <Table
+            head={["Rule", "Example"]}
+            rows={[
+              [<M>{t`e^0 = 1,\qquad \ln 1 = 0`}</M>, "a score of 0 becomes 1 in the softmax"],
+              [<M>{t`e^a\cdot e^b = e^{a+b}`}</M>, <M>{t`e^2\cdot e^3 = e^5`}</M>],
+              [<M>{t`e^{-a} = \tfrac1{e^a}`}</M>, <><M>{t`e^{-1} = \tfrac1{2.718} \approx 0.37`}</M> (always positive)</>],
+              [<M>{t`\ln(a\cdot b) = \ln a + \ln b`}</M>, "a product of probabilities becomes a sum"],
+              [<M>{t`\ln\tfrac1a = -\ln a`}</M>, <M>{t`-\ln 0.5 = \ln 2 \approx 0.69`}</M>],
+              [<M>{t`\ln(a^n) = n\ln a`}</M>, <M>{t`\ln 4 = \ln 2^2 = 2\ln 2 \approx 1.39`}</M>],
+            ]}
+          />
+          <p>
+            Worth knowing by heart: <M>{t`\ln 2 \approx 0.69`}</M> and <M>{t`\ln 10 \approx 2.30`}</M>. The log of a number between 0 and
+            1 is negative, and it goes to <M>-\infty</M> as the number goes to 0.
+          </p>
+          <H>2. The derivative is a slope</H>
+          <p>
+            <M>{t`J'(\theta)`}</M>, also written <M>{t`\frac{dJ}{d\theta}`}</M>, says how much J changes if θ changes a little, per unit of
+            change. A slope of 6 means: move θ by 0.01, and J goes up by about 0.06.
+          </p>
+          <Steps
+            title="Why the derivative of θ² is 2θ"
+            steps={[
+              { title: "Move θ by a tiny ε and see how much θ² changes", body: <MB>{t`(\theta+\epsilon)^2 - \theta^2 = \theta^2 + 2\theta\epsilon + \epsilon^2 - \theta^2 = 2\theta\epsilon + \epsilon^2`}</MB> },
+              { title: "Divide by ε to get the change per unit", body: <MB>{t`\frac{2\theta\epsilon + \epsilon^2}{\epsilon} = 2\theta + \epsilon`}</MB> },
+              { title: "Let ε go to 0", body: <p>What is left is <M>{t`2\theta`}</M>. At θ = 3 the slope is 6.</p> },
+            ]}
+          />
+          <Table
+            head={["Function of θ", "Derivative", "In words"]}
+            rows={[
+              [<M>c</M>, <M>0</M>, "a constant doesn't change"],
+              [<M>{t`c\,\theta`}</M>, <M>c</M>, "a straight line has the same slope everywhere"],
+              [<M>{t`\theta^2`}</M>, <M>{t`2\theta`}</M>, <>in general <M>{t`\theta^n \to n\,\theta^{n-1}`}</M></>],
+              [<M>{t`e^\theta`}</M>, <M>{t`e^\theta`}</M>, "its own derivative"],
+              [<M>{t`\ln\theta`}</M>, <M>{t`1/\theta`}</M>, "steep near 0, flat far out"],
+              [<M>{t`f + g`}</M>, <M>{t`f' + g'`}</M>, "a sum: differentiate each term"],
+              [<M>{t`c\cdot f`}</M>, <M>{t`c\cdot f'`}</M>, "a constant factor stays in front"],
+            ]}
+          />
+          <H>3. The chain rule</H>
+          <p>
+            Most losses are functions inside functions. The rule: <strong>the derivative of the outside, times the derivative of
+            the inside</strong>.
+          </p>
+          <Steps
+            title="Example: J = (3θ − 5)² at θ = 2"
+            steps={[
+              { title: "Name the inside", body: <MB>{t`u = 3\theta - 5,\qquad J = u^2`}</MB> },
+              { title: "Derivative of the outside, with respect to u", body: <MB>{t`\frac{dJ}{du} = 2u`}</MB> },
+              { title: "Derivative of the inside, with respect to θ", body: <MB>{t`\frac{du}{d\theta} = 3`}</MB> },
+              { title: "Multiply", body: <MB>{t`\frac{dJ}{d\theta} = 2u\cdot3 = 6\,(3\theta - 5)`}</MB> },
+              { title: "Put in θ = 2", body: <MB>{t`6\cdot(6 - 5) = 6`}</MB> },
+              { title: "Why multiply?", body: <p>If θ moves by 0.01, then u moves 3 times as much, and J moves 2u times as much as u. The factors multiply, like gears.</p> },
+            ]}
+          />
+          <p>
+            If θ influences J through <strong>several paths</strong>, work out each path and <strong>add</strong> the results. This
+            is used for networks (Lecture 4) and for RNNs (Lecture 6).
+          </p>
+          <H>4. Several parameters: partial derivatives</H>
+          <p>
+            <M>{t`\frac{\partial J}{\partial\theta_1}`}</M> means: only θ₁ moves, and everything else is treated as a constant number. For{" "}
+            <M>{t`J = \theta_1^2 + 5\theta_1\theta_2`}</M>:
+          </p>
+          <MB>{t`\frac{\partial J}{\partial\theta_1} = 2\theta_1 + 5\theta_2,\qquad \frac{\partial J}{\partial\theta_2} = 5\theta_1`}</MB>
+          <p>
+            (For θ₂, the term <M>{t`\theta_1^2`}</M> is a constant, so it disappears.) The list of all partial derivatives is the{" "}
+            <strong>gradient</strong>.
+          </p>
+          <H>5. Vectors and matrices</H>
+          <Table
+            head={["Operation", "How", "Example"]}
+            rows={[
+              ["dot product", "multiply entries at the same position, add up: one number", <M>{t`(1,2)\cdot(3,4) = 1\cdot3 + 2\cdot4 = 11`}</M>],
+              ["length (norm)", "square, add up, take the root", <M>{t`\|(3,4)\| = \sqrt{9+16} = 5`}</M>],
+              ["matrix × vector", "dot product of each row with the vector", <M>{t`\begin{pmatrix}1&2\\3&4\end{pmatrix}\begin{pmatrix}5\\6\end{pmatrix} = \begin{pmatrix}5+12\\15+24\end{pmatrix} = \begin{pmatrix}17\\39\end{pmatrix}`}</M>],
+              ["transpose", "rows become columns", <M>{t`\begin{pmatrix}1&2\\3&4\end{pmatrix}^\top = \begin{pmatrix}1&3\\2&4\end{pmatrix}`}</M>],
+              ["column × row (outer product)", "every entry times every entry: a matrix", <M>{t`\begin{pmatrix}1\\2\end{pmatrix}\begin{pmatrix}3&4\end{pmatrix} = \begin{pmatrix}3&4\\6&8\end{pmatrix}`}</M>],
+              ["inverse of a 2×2 matrix", "swap the diagonal, negate the other two, divide by ad − bc", <M>{t`\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1} = \frac1{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}`}</M>],
+            ]}
+          />
+          <Callout kind="exam">
+            <strong>Shape rule:</strong> (a × b) times (b × c) gives (a × c). The inner sizes must match, and they disappear. If you
+            don't remember where a transpose goes, only one way makes the shapes fit.
+          </Callout>
+          <p>
+            <M>{t`\mathbf A^{-1}`}</M> undoes <M>{t`\mathbf A`}</M>: if <M>{t`\mathbf A\theta = \mathbf b`}</M>, then{" "}
+            <M>{t`\theta = \mathbf A^{-1}\mathbf b`}</M>. It is the matrix version of "divide both sides by a". If{" "}
+            <M>{t`ad - bc = 0`}</M> there is no inverse.
+          </p>
+          <H>6. Mean, variance, probability</H>
+          <ul>
+            <li><strong>Mean</strong>: add up, divide by how many. For (2, 4, 9): 15 / 3 = 5.</li>
+            <li><strong>Variance</strong>: the average squared distance to the mean. Here the distances are −3, −1, 4, so the variance is (9 + 1 + 16) / 3 ≈ 8.67.</li>
+            <li><strong>Standard deviation</strong>: the square root of the variance, about 2.94: the typical distance to the mean.</li>
+            <li><strong>Independent events</strong>: multiply their probabilities. Two fair coins both show heads with probability ½ · ½ = ¼.</li>
+            <li><M>{t`p(x\mid y)`}</M>: the probability of x <em>if we already know</em> y. Read the bar as "given".</li>
+          </ul>
+          <H>Practise</H>
+          <Think q={<>What is the derivative of <M>{t`J(\theta) = (4\theta - 1)^2 + 3\theta`}</M> at <M>{t`\theta = 1`}</M>?</>}>
+            Sum: each term separately. First term with the chain rule: <M>{t`2(4\theta - 1)\cdot4`}</M>, which is 24 at θ = 1. Second
+            term: 3. Together 27.
+          </Think>
+          <Think q={<>Simplify <M>{t`-\ln\frac{1}{8}`}</M> so that only <M>{t`\ln 2`}</M> is left.</>}>
+            <M>{t`-\ln\frac18 = \ln 8 = \ln 2^3 = 3\ln 2 \approx 2.08`}</M>. This is the cross-entropy of a model that gives each of 8
+            classes the same probability.
+          </Think>
+          <Think q="A is 3 × 2 and v has 3 entries. Which product works, A v or Aᵀ v, and what is its shape?">
+            Aᵀ is 2 × 3, and (2 × 3) times 3 gives 2 entries. A v would be (3 × 2) times 3: the inner sizes 2 and 3 don't match.
+          </Think>
+        </>
+      ),
+    },
+    {
       id: "vocabulary",
       title: "The ML vocabulary in plain English",
       summary: "The everyday words of machine learning, each with a concrete example, and the whole pipeline in one paragraph.",

@@ -123,11 +123,10 @@ h1 { font-size: 30px; line-height: 1.2; margin: 4px 0 6px; }
 .steps-title { font-weight: 600; }
 .steps ol { padding-left: 22px; margin: 8px 0; }
 .step { padding: 6px 0; border-bottom: 1px dashed var(--border); }
-.step.current { animation: fadein 0.3s; }
+.step:last-child { border-bottom: 0; }
 .step-title { font-weight: 600; }
 .step-body { overflow-x: auto; }
 .steps-controls { display: flex; gap: 8px; flex-wrap: wrap; }
-@keyframes fadein { from { opacity: 0; transform: translateY(4px); } }
 
 /* Callouts */
 .callout {
@@ -354,3 +353,16 @@ details.page-terms-box .page-terms { margin: 10px 0 0; }
 .full-lesson { float: right; font-size: 14px; font-weight: 400; line-height: 28px; margin-left: 12px; }
 .exam-modes button:not(:first-child) { background: var(--panel); color: var(--text); border-color: var(--border); }
 .exam-modes button:not(:first-child):hover { border-color: var(--accent); }
+
+/* Answer explanations */
+.explain p { margin: 6px 0; }
+.explain ol { margin: 6px 0; }
+.explain li { margin: 6px 0; padding-left: 4px; }
+.explain .trap { color: var(--muted); }
+
+/* Phones: fit more of a long equation on the screen */
+@media (max-width: 600px) {
+  .katex-display { font-size: 0.86em; }
+  .steps { padding: 10px 12px; }
+  .steps ol { padding-left: 18px; }
+}

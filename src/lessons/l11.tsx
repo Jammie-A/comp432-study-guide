@@ -146,7 +146,11 @@ export const lecture11: Lecture = {
           <Steps
             title="By hand: x₄ = 5 with μ₁ = 5, μ₂ = 7, both variances 4, both weights 1/2"
             steps={[
-              { title: "Weighted bell heights", body: <><MB>{t`\pi_1\mathcal N(5\mid5,4) = 0.0997,\qquad \pi_2\mathcal N(5\mid7,4) = 0.0605`}</MB></> },
+              { title: "The peak height of both bells", body: <MB>{t`\frac{1}{\sqrt{2\pi\cdot4}} = 0.1995`}</MB> },
+              { title: "Weighted bell heights at 5", body: <MB>{t`\begin{aligned}
+\pi_1\mathcal N(5\mid5,4) &= \tfrac12\cdot0.1995\cdot e^{0} = 0.0997\\
+\pi_2\mathcal N(5\mid7,4) &= \tfrac12\cdot0.1995\cdot e^{-(5-7)^2/8} = \tfrac12\cdot0.1995\cdot0.6065 = 0.0605
+\end{aligned}`}</MB> },
               { title: "Evidence", body: <MB>{t`p(x_4\mid\boldsymbol\theta) = 0.0997 + 0.0605 = 0.1602`}</MB> },
               { title: "Shares", body: <MB>{t`\gamma_{4,1} = \tfrac{0.0997}{0.1602}\approx0.62,\qquad \gamma_{4,2} = \tfrac{0.0605}{0.1602}\approx0.38`}</MB> },
               { title: "Shortcut without a calculator", body: <p>Equal weights and equal variances cancel, so only the exponents matter: <M>{t`e^{0} : e^{-(5-7)^2/8} = 1 : e^{-1/2}\approx 1 : 0.61`}</M>. The share of component 1 is 1/1.61 ≈ 0.62.</p> },
@@ -171,9 +175,18 @@ export const lecture11: Lecture = {
             title="Where the mean update comes from"
             steps={[
               { title: "Differentiate LL with respect to μₖ", body: <><p>The derivative of ln u is u′/u, and only the term j = k contains μₖ:</p><MB>{t`\nabla_{\boldsymbol\mu_k}\text{LL} = \sum_n\frac{\pi_k\nabla_{\boldsymbol\mu_k}\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)}{p(\mathbf x_n\mid\boldsymbol\theta)}`}</MB></> },
-              { title: "Differentiate the Gaussian", body: <MB>{t`= \sum_n\frac{\pi_k\,\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)}{p(\mathbf x_n\mid\boldsymbol\theta)}\,\boldsymbol\Sigma_k^{-1}(\mathbf x_n-\boldsymbol\mu_k)`}</MB> },
+              { title: "Differentiate the Gaussian", body: <><p>The derivative of <M>{t`e^u`}</M> is <M>{t`e^u`}</M> times u′. So we get the same Gaussian back, times the derivative of its exponent, which is <M>{t`\boldsymbol\Sigma_k^{-1}(\mathbf x_n-\boldsymbol\mu_k)`}</M> (in 1-D: <M>{t`(x_n-\mu_k)/\sigma_k^2`}</M>):</p><MB>{t`= \sum_n\frac{\pi_k\,\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)}{p(\mathbf x_n\mid\boldsymbol\theta)}\,\boldsymbol\Sigma_k^{-1}(\mathbf x_n-\boldsymbol\mu_k)`}</MB></> },
               { title: "Recognize the responsibility", body: <><MB>{t`= \sum_n\gamma_{n,k}\,\boldsymbol\Sigma_k^{-1}(\mathbf x_n-\boldsymbol\mu_k)`}</MB><p>The fraction is exactly γ. Nobody put it there on purpose: it appears by itself.</p></> },
               { title: "Set to zero and solve, with γ held fixed", body: <MB>{t`\sum_n\gamma_{n,k}(\mathbf x_n-\boldsymbol\mu_k) = \mathbf 0\ \Rightarrow\ \boldsymbol\mu_k = \frac{\sum_n\gamma_{n,k}\mathbf x_n}{\sum_n\gamma_{n,k}}`}</MB> },
+            ]}
+          />
+          <Steps
+            title="Where π_k = N_k / N comes from"
+            steps={[
+              { title: "The weights have a constraint", body: <p>They must sum to 1, so use Lecture 7's Lagrange recipe with one multiplier a: maximize <M>{t`\text{LL} + a\,(\sum_k\pi_k - 1)`}</M>.</p> },
+              { title: "Derivative with respect to π_k", body: <><p>The bell of component k, divided by the total density, is <M>{t`\gamma_{n,k}/\pi_k`}</M>:</p><MB>{t`\sum_n\frac{\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)}{p(\mathbf x_n\mid\boldsymbol\theta)} + a = \frac{N_k}{\pi_k} + a = 0\ \Rightarrow\ N_k = -a\,\pi_k`}</MB></> },
+              { title: "Find a", body: <p>Add this over all k. The left side sums to N, the weights sum to 1, so <M>{t`N = -a`}</M>.</p> },
+              { title: "Insert", body: <MB>{t`N_k = N\pi_k\ \Rightarrow\ \pi_k = \frac{N_k}{N}`}</MB> },
             ]}
           />
           <p>
@@ -192,7 +205,19 @@ export const lecture11: Lecture = {
           />
           <p>
             On the points 0, 1, 2, 5, 7, starting from means 5 and 7, variances 4 and weights 1/2. K-means' first update moved its
-            centroids to 2 and 7. EM's first update gives 2.25 and 5.28, because every point pulls on both means:
+            centroids to 2 and 7. EM's first update gives 2.25 and 5.28, because every point pulls on both means.
+          </p>
+          <Table
+            head={["point x", "0", "1", "2", "5", "7", "sum"]}
+            rows={[
+              [<M>{t`\gamma_{n,1}`}</M>, "0.953", "0.924", "0.881", "0.622", "0.378", "3.758"],
+              [<M>{t`\gamma_{n,1}\cdot x_n`}</M>, "0", "0.924", "1.762", "3.112", "2.643", "8.441"],
+            ]}
+          />
+          <p>
+            Each γ is computed like the one for x = 5 above. The first sum is the soft count N₁. The new mean is{" "}
+            <M>{t`\mu_1 = 8.441/3.758 = 2.25`}</M> and the new weight <M>{t`\pi_1 = 3.758/5 = 0.75`}</M>. Component 2 gets the
+            remaining shares. Repeating this gives:
           </p>
           <Table
             head={["After iteration", "means", "variances", "weights", "LL"]}
@@ -413,9 +438,11 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
             title="The posterior by hand"
             steps={[
               { title: "Maximum likelihood, for comparison", body: <MB>{t`\hat\mu_{\text{MLE}} = \tfrac{1+2+6}{3} = 3`}</MB> },
-              { title: "See the prior as an extra data point", body: <p>Here the prior's variance equals the data's variance (both 4), so the prior acts exactly like <strong>one additional sample at 0</strong>.</p> },
-              { title: "Posterior mean", body: <MB>{t`\mu_N = \tfrac{0 + 1 + 2 + 6}{4} = 2.25`}</MB> },
-              { title: "Posterior variance", body: <MB>{t`\sigma_N^2 = \tfrac{\sigma^2}{4} = 1`}</MB> },
+              { title: "Likelihood times prior", body: <><p>Every factor is a Gaussian with variance 4, so its exponent is divided by 2 · 4 = 8. Multiplying exponentials adds the exponents:</p><MB>{t`p(\mu\mid\mathbf X)\propto\exp\!\Big(-\tfrac18\big[\underbrace{(\mu-0)^2}_{\text{prior}} + \underbrace{(1-\mu)^2 + (2-\mu)^2 + (6-\mu)^2}_{\text{data}}\big]\Big)`}</MB></> },
+              { title: "See the prior as an extra data point", body: <p>The prior's term looks just like the others. Because its variance equals the data's (both 4), it acts exactly like <strong>one additional sample at 0</strong>.</p> },
+              { title: "Multiply out the bracket", body: <><MB>{t`4\mu^2 - 18\mu + 41 = 4(\mu - 2.25)^2 + \text{const}`}</MB><p>Check: <M>{t`4(\mu-2.25)^2 = 4\mu^2 - 18\mu + 20.25`}</M>. The leftover constant doesn't depend on μ.</p></> },
+              { title: "Read off the Gaussian", body: <><MB>{t`\exp\!\Big(-\frac{4(\mu-2.25)^2}{8}\Big) = \exp\!\Big(-\frac{(\mu-2.25)^2}{2\cdot1}\Big)`}</MB><p>A Gaussian with mean 2.25 and variance 1.</p></> },
+              { title: "The shortcut", body: <MB>{t`\mu_N = \tfrac{0 + 1 + 2 + 6}{4} = 2.25,\qquad \sigma_N^2 = \tfrac{\sigma^2}{4} = 1`}</MB> },
               { title: "Read it", body: <p>The posterior is <M>{t`\mathcal N(\mu\mid2.25,\,1)`}</M>: pulled from the data's 3 towards the prior's 0, and narrower than the prior (variance 1 instead of 4).</p> },
             ]}
           />
@@ -442,15 +469,16 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
             ]}
           />
           <p>
-            Here the result is <M>{t`\mathcal N(x\mid2.25,\ 4+1)`}</M>. The variances add up: 4 from the randomness of the data, 1 from
-            our uncertainty about μ. The prediction is wider than MLE's, which is honest after only three samples. A closed form like
+            Here the result is <M>{t`\mathcal N(x\mid2.25,\ 4+1)`}</M>. A new x is "some μ plus noise". The two are independent, so their
+            variances add up: 1 from our uncertainty about μ, 4 from the randomness of the data. The prediction is wider than MLE's, which is honest after only three samples. A closed form like
             this is rare in general.
           </p>
           <H>One number after all: the MAP estimate</H>
           <p>
             The full posterior is expensive. If we need just one value, take its peak, the <strong>maximum a posteriori</strong> (MAP)
-            estimate. Taking the log and flipping the sign, as for the NLL:
+            estimate. Take the log and flip the sign, as for the NLL:
           </p>
+          <MB>{t`-\ln\big[p(\mathbf X\mid\boldsymbol\theta)\,p(\boldsymbol\theta)\big] = \underbrace{-\ln p(\mathbf X\mid\boldsymbol\theta)}_{J(\boldsymbol\theta)} - \ln p(\boldsymbol\theta)`}</MB>
           <Formula
             title="MAP estimate"
             plain="The usual loss, plus a penalty for parameters that the prior finds implausible."
@@ -463,7 +491,7 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
           <Steps
             title="A Gaussian prior is weight decay"
             steps={[
-              { title: "Take the prior N(θ | 0, σ₀² I)", body: <MB>{t`-\ln p(\boldsymbol\theta) = \frac{\|\boldsymbol\theta\|_2^2}{2\sigma_0^2} + \text{const}`}</MB> },
+              { title: "Take the prior N(θ | 0, σ₀² I)", body: <><p>It is a constant times <M>{t`e^{-\|\boldsymbol\theta\|^2/(2\sigma_0^2)}`}</M>. The log removes the exponential:</p><MB>{t`-\ln p(\boldsymbol\theta) = \frac{\|\boldsymbol\theta\|_2^2}{2\sigma_0^2} + \text{const}`}</MB></> },
               { title: "Compare with Lecture 4's L2 penalty", body: <MB>{t`\frac{\lambda}{2}\|\boldsymbol\theta\|_2^2\quad\Rightarrow\quad\lambda = \frac{1}{\sigma_0^2}`}</MB> },
               { title: "Read it", body: <p>A narrow prior (small σ₀²) means a large λ: strong regularization towards 0. A very wide prior means λ ≈ 0: plain maximum likelihood.</p> },
             ]}
@@ -550,6 +578,18 @@ for name, lp in [("likelihood only", log_lik), ("posterior", log_lik + log_prior
             ]}
           />
           <p>Every kernel has area 1, so their average has area 1 too: p̂ is automatically a valid density.</p>
+          <Steps
+            title="Gaussian kernel by hand: points 1, 2, 6 with h = 1, at x = 2"
+            steps={[
+              { title: "The peak height of every bump", body: <MB>{t`\frac{1}{\sqrt{2\pi}\,h} = 0.399`}</MB> },
+              { title: "Each bump's height at x = 2", body: <MB>{t`\begin{aligned}
+\text{from }1:&\quad 0.399\cdot e^{-(2-1)^2/2} = 0.242\\
+\text{from }2:&\quad 0.399\cdot e^{0} = 0.399\\
+\text{from }6:&\quad 0.399\cdot e^{-(2-6)^2/2} = 0.0001
+\end{aligned}`}</MB> },
+              { title: "Average", body: <MB>{t`\hat p(2) = \frac{0.242 + 0.399 + 0.0001}{3}\approx0.214`}</MB> },
+            ]}
+          />
           <Callout kind="mistake">
             This is not Lecture 8's kernel. An SVM kernel measures the similarity of two points. A Parzen kernel is a density and must
             have area 1.
@@ -558,7 +598,7 @@ for name, lp in [("likelihood only", log_lik), ("posterior", log_lik + log_prior
           <Callout kind="exam">
             Exam practice (3 points): a Gaussian KDE with h = 1 on the samples 1, 2, 6 gets a fourth sample at 10. What does the new
             curve look like? There is a new bump at 10, and since N goes from 3 to 4, <strong>every old bump shrinks to 3/4 of its
-            height</strong>. The bumps at 6 and 10 are equally high (one sample each, about 0.10). Answer (C). The trap (A) and (D) keep
+            height</strong>. The bumps at 6 and 10 are equally high: one sample each, 0.399/4 ≈ 0.10. Answer (C). The trap (A) and (D) keep
             the old bumps at full height, so their area is more than 1. Tick the fourth sample in the widget to see it.
           </Callout>
           <H>Choosing the width h</H>

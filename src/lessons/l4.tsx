@@ -103,7 +103,8 @@ ax[1].plot([0, 2.5], [2.5, 0], "k--")
               { title: "Design matrix: columns x, x², 1", body: <MB>{t`\tilde{\boldsymbol\Phi} = \begin{pmatrix}0&0&1\\1&1&1\\2&4&1\end{pmatrix}`}</MB> },
               { title: "N = 3 points, P = 3 parameters", body: <p>Φ̃ is square and invertible, so θ* solves <M>{t`\tilde{\boldsymbol\Phi}\theta = \mathbf y`}</M> exactly (zero training error).</p> },
               { title: "Row 1 (x = 0)", body: <MB>{t`b = 1`}</MB> },
-              { title: "Rows 2 and 3", body: <MB>{t`w_1 + w_2 + 1 = 0,\quad 2w_1 + 4w_2 + 1 = 3 \;\Rightarrow\; w_1 = -3,\ w_2 = 2`}</MB> },
+              { title: "Rows 2 and 3, with b = 1", body: <MB>{t`w_1 + w_2 = -1,\qquad 2w_1 + 4w_2 = 2`}</MB> },
+              { title: "Subtract twice the first equation from the second", body: <MB>{t`(2w_1 + 4w_2) - 2(w_1 + w_2) = 2 - 2\cdot(-1)\ \Rightarrow\ 2w_2 = 4\ \Rightarrow\ w_2 = 2,\quad w_1 = -1 - 2 = -3`}</MB> },
               { title: "Result", body: <MB>{t`\hat y = -3x + 2x^2 + 1`}</MB> },
             ]}
           />
@@ -158,10 +159,16 @@ print("theta (w1, w2, b) =", theta.round(3))
               [t`\lambda\theta`, "the gradient of λ/2·‖θ‖²: the ½ cancels the 2 from the square"],
             ]}
           />
-          <p>
-            The name "weight decay": the GD update becomes <M>{t`\theta \leftarrow \theta - \eta(\nabla J + \lambda\theta) = (1-\eta\lambda)\theta - \eta\nabla J`}</M>:
-            every step first shrinks θ a little.
-          </p>
+          <Steps
+            title="The penalty's gradient, and why it is called weight decay"
+            steps={[
+              { title: "Write the penalty out", body: <MB>{t`\frac\lambda2\|\theta\|_2^2 = \frac\lambda2\,(\theta_1^2 + \theta_2^2 + \dots + \theta_P^2)`}</MB> },
+              { title: "Derivative with respect to θ₁: only the first term contains it", body: <MB>{t`\frac\lambda2\cdot2\theta_1 = \lambda\theta_1`}</MB> },
+              { title: "The same for every parameter", body: <p>So the gradient of the penalty is the vector <M>{t`\lambda\theta`}</M>.</p> },
+              { title: "Put it into gradient descent and collect the θ terms", body: <MB>{t`\theta - \eta(\nabla J + \lambda\theta) = \theta - \eta\lambda\theta - \eta\nabla J = (1-\eta\lambda)\,\theta - \eta\nabla J`}</MB> },
+              { title: "Numbers: η = 0.1, λ = 0.5, θ = 2, ∇J = 0", body: <p>The factor is 1 − 0.05 = 0.95, so θ becomes 1.9. Every step first shrinks the weight by 5%, even if the data asks for no change.</p> },
+            ]}
+          />
           <H>Closed form stays</H>
           <Steps
             steps={[
@@ -230,6 +237,16 @@ for lam in [0, 1e-5, 0.1]:
             ]}
           />
           <p>Every input feeds every neuron: a <strong>fully-connected (dense) layer</strong>.</p>
+          <Steps
+            title="One layer by hand: 2 inputs, 3 neurons, ReLU"
+            steps={[
+              { title: "The numbers", body: <MB>{t`\mathbf x = \begin{pmatrix}1\\2\end{pmatrix},\quad \mathbf W = \begin{pmatrix}1&0\\-1&1\\2&-3\end{pmatrix},\quad \mathbf b = \begin{pmatrix}0\\1\\1\end{pmatrix}`}</MB> },
+              { title: "Neuron 1 uses row 1", body: <MB>{t`z_1 = 1\cdot1 + 0\cdot2 + 0 = 1`}</MB> },
+              { title: "Neuron 2 uses row 2", body: <MB>{t`z_2 = -1\cdot1 + 1\cdot2 + 1 = 2`}</MB> },
+              { title: "Neuron 3 uses row 3", body: <MB>{t`z_3 = 2\cdot1 - 3\cdot2 + 1 = -3`}</MB> },
+              { title: "Activation, entry by entry", body: <><MB>{t`\mathbf h = \mathrm{ReLU}(1,\ 2,\ -3) = (1,\ 2,\ 0)`}</MB><p>ReLU(z) = max(0, z): positive numbers stay, negative ones become 0.</p></> },
+            ]}
+          />
           <H>The multi-layer perceptron (MLP)</H>
           <Formula
             plain="A two-layer network: the first layer turns x into a hidden representation h (weighted sums, then the activation), and the second layer is a linear model on h."
@@ -343,6 +360,10 @@ print("ReLU      ", np.maximum(0, z), "        deriv", (z > 0).astype(float))
             Learning φ makes the loss non-convex: local minima, saddle points, plateaus; no guarantee of finding the global
             minimum. (Empirically, SGD and Adam still work well even with billions of parameters.)
           </p>
+          <p>
+            To show that a function is not convex, one counterexample is enough. For a convex function, the value halfway between
+            two points is never above the average of their two values. So we look for two points that break this rule.
+          </p>
           <Steps
             title="The tiny counterexample (slides 33–34)"
             steps={[
@@ -357,15 +378,15 @@ print("ReLU      ", np.maximum(0, z), "        deriv", (z > 0).astype(float))
           <NonConvexWidget />
           <H>Universal approximation theorem</H>
           <p>
-            A one-hidden-layer MLP with a non-polynomial activation can approximate <strong>any continuous function on a compact
-            domain</strong> as accurately as we want, given enough neurons H.
+            A one-hidden-layer MLP with a non-polynomial activation can approximate <strong>any continuous function on a bounded
+            region</strong> (for example, all x between 0 and 1) as accurately as we want, given enough neurons H.
           </p>
           <Steps
             title="Why it's plausible: build it from pulses"
             steps={[
               { title: "A steep sigmoid is a switch", body: <p><M>{t`\sigma(kx)`}</M> with large k jumps from 0 to 1 at x = 0. <M>{t`\sigma(k(x-a))`}</M> switches on at a.</p> },
               { title: "Two switches make a pulse", body: <MB>{t`\sigma(500x) - \sigma(500(x-0.2)) \approx \begin{cases}1 & 0<x<0.2\\0&\text{otherwise}\end{cases}`}</MB> },
-              { title: "That's a 2-neuron MLP", body: <MB>{t`h_1 = \sigma(500x),\quad h_2 = \sigma(500x - 100),\quad \hat y = 0.55h_1 - 0.55h_2`}</MB> },
+              { title: "That's a 2-neuron MLP (here with a pulse of height 0.55)", body: <MB>{t`h_1 = \sigma(500x),\quad h_2 = \sigma(500x - 100),\quad \hat y = 0.55h_1 - 0.55h_2`}</MB> },
               { title: "Sum pulses over all intervals", body: <p>Height of each pulse = average of the target on its interval. 2 neurons per pulse; more intervals → better approximation.</p> },
             ]}
           />
@@ -394,21 +415,28 @@ print("ReLU      ", np.maximum(0, z), "        deriv", (z > 0).astype(float))
           <H>The chain rule on a chain</H>
           <MB>{t`x\xrightarrow{\times w_1}h_1\xrightarrow{\times w_2}h_2\xrightarrow{(\cdot-y)^2}J`}</MB>
           <MB>{t`\frac{\partial J}{\partial w_2} = \frac{dJ}{dh_2}\cdot\frac{\partial h_2}{\partial w_2},\qquad \frac{\partial J}{\partial w_1} = \underbrace{\frac{dJ}{dh_2}\cdot\frac{dh_2}{dh_1}}_{=\,dJ/dh_1}\cdot\frac{\partial h_1}{\partial w_1}`}</MB>
-          <p>Notice <M>{t`dJ/dh_2`}</M> appears in both — compute it once, pass it backward.</p>
+          <p>
+            Read it from the loss backwards: how does J react to h₂, how does h₂ react to h₁, how does h₁ react to w₁? Multiply
+            the answers. <M>{t`dJ/dh_2`}</M> appears in both lines, so compute it once and pass it backward.
+          </p>
           <H>Visual (slide 47 numbers)</H>
           <BackpropWidget />
           <Table
             head={["Pass", "Computation", "Value"]}
             rows={[
-              ["forward", "h₁ = w₁x", "2"],
-              ["forward", "h₂ = w₂h₁", "6"],
-              ["forward", "J = (h₂ − y)²", "4"],
-              ["backward", "dJ/dh₂ = 2(h₂ − y)", "4"],
-              ["backward", "∂J/∂w₂ = dJ/dh₂ · h₁", "8"],
-              ["backward", "dJ/dh₁ = dJ/dh₂ · w₂", "12"],
-              ["backward", "∂J/∂w₁ = dJ/dh₁ · x", "24"],
+              ["forward", "h₁ = w₁ · x = 1 · 2", "2"],
+              ["forward", "h₂ = w₂ · h₁ = 3 · 2", "6"],
+              ["forward", "J = (h₂ − y)² = (6 − 4)²", "4"],
+              ["backward", "dJ/dh₂ = 2(h₂ − y) = 2 · 2", "4"],
+              ["backward", "∂J/∂w₂ = dJ/dh₂ · h₁ = 4 · 2", "8"],
+              ["backward", "dJ/dh₁ = dJ/dh₂ · w₂ = 4 · 3", "12"],
+              ["backward", "∂J/∂w₁ = dJ/dh₁ · x = 12 · 2", "24"],
             ]}
           />
+          <p>
+            The local derivatives come from <M>{t`h_2 = w_2h_1`}</M>. With respect to w₂, the other factor h₁ is left over. With
+            respect to h₁, the factor w₂ is left over. What the result says: if w₁ goes up by 0.01, the loss goes up by about 0.24.
+          </p>
           <PyCell
             code={py`
 x, y, w1, w2 = 2.0, 4.0, 1.0, 3.0
@@ -468,6 +496,15 @@ print("numerical:", (J_of(w1, w2 + eps) - J) / eps, (J_of(w1 + eps, w2) - J) / e
               [<>affine, w.r.t. input <M>{t`\mathbf z = \mathbf W\mathbf x+\mathbf b`}</M></>, <M>{t`\nabla_{\mathbf x}J = \mathbf W^\top\nabla_{\mathbf z}J`}</M>, <code>dx = W.T @ dz</code>],
               ["affine, w.r.t. weights", <M>{t`\nabla_{\mathbf W}J = (\nabla_{\mathbf z}J)\,\mathbf x^\top`}</M>, <code>dW = np.outer(dz, x)</code>],
               ["affine, w.r.t. bias", <M>{t`\nabla_{\mathbf b}J = \nabla_{\mathbf z}J`}</M>, <code>db = dz</code>],
+            ]}
+          />
+          <Steps
+            title="Where these rules come from (one entry at a time)"
+            steps={[
+              { title: "Element-wise: hᵢ depends only on zᵢ", body: <MB>{t`\frac{\partial J}{\partial z_i} = \frac{\partial J}{\partial h_i}\cdot f'(z_i)`}</MB> },
+              { title: "Weights: W_ji appears only in z_j = … + W_ji x_i + …", body: <><MB>{t`\frac{\partial J}{\partial W_{ji}} = \frac{\partial J}{\partial z_j}\cdot x_i`}</MB><p>"Entry j of one vector times entry i of another" is an outer product: <M>{t`(\nabla_{\mathbf z}J)\,\mathbf x^\top`}</M>.</p></> },
+              { title: "Bias: z_j = … + b_j, so the local derivative is 1", body: <MB>{t`\frac{\partial J}{\partial b_j} = \frac{\partial J}{\partial z_j}`}</MB> },
+              { title: "Input: xᵢ feeds every neuron j, so add up all the paths", body: <><MB>{t`\frac{\partial J}{\partial x_i} = \sum_j W_{ji}\,\frac{\partial J}{\partial z_j}`}</MB><p>The sum runs down column i of W, and column i of W is row i of <M>{t`\mathbf W^\top`}</M>. So all of them together are <M>{t`\mathbf W^\top\nabla_{\mathbf z}J`}</M>.</p></> },
             ]}
           />
           <Callout kind="intuition">

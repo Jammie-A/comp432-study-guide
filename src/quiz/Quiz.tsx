@@ -25,6 +25,30 @@ export function Rich({ text }: { text: string }) {
   );
 }
 
+/** An explanation: one paragraph per line; "> " lines are numbered steps, and a "Trap:" line says where wrong answers come from. */
+export function Explain({ text }: { text: string }) {
+  const blocks: { steps: boolean; lines: string[] }[] = [];
+  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const steps = line.startsWith("> ");
+    const last = blocks[blocks.length - 1];
+    if (steps && last?.steps) last.lines.push(line.slice(2));
+    else blocks.push({ steps, lines: [steps ? line.slice(2) : line] });
+  }
+  return (
+    <div className="explain">
+      {blocks.map((b, i) =>
+        b.steps ? (
+          <ol key={i}>{b.lines.map((l, j) => <li key={j}><Rich text={l} /></li>)}</ol>
+        ) : b.lines[0].startsWith("Trap:") ? (
+          <p key={i} className="trap"><b>Common mistake:</b><Rich text={b.lines[0].slice(5)} /></p>
+        ) : (
+          <p key={i}><Rich text={b.lines[0]} /></p>
+        ),
+      )}
+    </div>
+  );
+}
+
 function fmtAnswer(v: number) {
   return String(+v.toFixed(4));
 }
@@ -120,7 +144,7 @@ export function QuestionCard({ q, n, showSource }: { q: QuizItem; n?: number; sh
       </div>
       {submitted && (
         <div className="qexplain">
-          <Rich text={q.explain} />
+          <Explain text={q.explain} />
           {q.code &&
             (/\btorch\b/.test(q.code) ? (
               <PyCell code={q.code} readOnly title="PyTorch can't run in the browser: this output was checked with real PyTorch" />

@@ -133,8 +133,11 @@ export const practice: Lecture = {
           <H>The 1 − ηh rule</H>
           <p>
             Near a minimum, any smooth loss looks like a bowl <M>{t`J(\theta) \approx \frac h2(\theta - \theta^\star)^2`}</M> with curvature h.
-            One GD step multiplies the distance to the minimum by <M>{t`(1 - \eta h)`}</M>:
+            The slope of this bowl is <M>{t`J'(\theta) = h(\theta - \theta^\star)`}</M>. Put it into one GD step and subtract{" "}
+            <M>{t`\theta^\star`}</M> on both sides:
           </p>
+          <MB>{t`\theta_{t+1} - \theta^\star = (\theta_t - \theta^\star) - \eta h(\theta_t - \theta^\star) = (1 - \eta h)(\theta_t - \theta^\star)`}</MB>
+          <p>So each step multiplies the distance to the minimum by <M>{t`1 - \eta h`}</M>:</p>
           <Table
             head={["ηh", "Factor 1 − ηh", "Behaviour"]}
             rows={[
@@ -156,7 +159,7 @@ export const practice: Lecture = {
             title="Why momentum ρ = 0.9 can be up to 10× faster along a valley"
             steps={[
               { title: "Velocity update", body: <MB>{t`\mathbf v_{t+1} = \rho\,\mathbf v_t - \eta\,\mathbf g_t`}</MB> },
-              { title: "If the gradient stays the same, g", body: <MB>{t`\mathbf v \to -\eta\mathbf g\,(1 + \rho + \rho^2 + \dots) = -\frac{\eta\mathbf g}{1-\rho}`}</MB> },
+              { title: "If the gradient stays the same, g", body: <><MB>{t`\mathbf v \to -\eta\mathbf g\,(1 + \rho + \rho^2 + \dots) = -\frac{\eta\mathbf g}{1-\rho}`}</MB><p>The sum S = 1 + ρ + ρ² + … satisfies S = 1 + ρS (take out one ρ), so S = 1/(1 − ρ).</p></> },
               { title: "With ρ = 0.9", body: <p>The step becomes <M>{t`10\,\eta\mathbf g`}</M>: consistent directions (along the valley) speed up 10×.</p> },
               { title: "If the gradient flips sign every step (across the valley)", body: <p>Consecutive contributions have opposite signs and largely cancel: the zig-zag is damped.</p> },
             ]}

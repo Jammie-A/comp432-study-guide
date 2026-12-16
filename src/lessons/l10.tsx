@@ -162,9 +162,10 @@ export const lecture10: Lecture = {
           <Steps
             title="The best centroid"
             steps={[
-              { title: "Gradient with respect to μ_k", body: <MB>{t`\nabla_{\boldsymbol\mu_k}J = \sum_{n=1}^{N} 2\,r_{n,k}(\boldsymbol\mu_k - \mathbf x_n) = \mathbf 0`}</MB> },
-              { title: "Rearrange", body: <MB>{t`\boldsymbol\mu_k\sum_{n} r_{n,k} = \sum_{n} r_{n,k}\,\mathbf x_n`}</MB> },
-              { title: "Solve", body: <><MB>{t`\boldsymbol\mu_k^\star = \frac{\sum_n r_{n,k}\,\mathbf x_n}{\sum_n r_{n,k}}`}</MB><p>The numerator adds up the points in cluster k, the denominator counts them: the <strong>mean of cluster k</strong>. This is step 4 of the algorithm, and the reason for the name K-<em>means</em>.</p></> },
+              { title: "Derivative of one squared distance", body: <><p>In one coordinate, the chain rule gives <M>{t`\frac{d}{d\mu}(x - \mu)^2 = 2(x-\mu)\cdot(-1) = 2(\mu - x)`}</M>. All coordinates together:</p><MB>{t`\nabla_{\boldsymbol\mu_k}\|\mathbf x_n - \boldsymbol\mu_k\|^2 = 2(\boldsymbol\mu_k - \mathbf x_n)`}</MB></> },
+              { title: "Add up the terms that contain μ_k", body: <MB>{t`\nabla_{\boldsymbol\mu_k}J = \sum_{n=1}^{N} 2\,r_{n,k}(\boldsymbol\mu_k - \mathbf x_n) = \mathbf 0`}</MB> },
+              { title: "Divide by 2 and move the x terms to the right", body: <MB>{t`\boldsymbol\mu_k\sum_{n} r_{n,k} = \sum_{n} r_{n,k}\,\mathbf x_n`}</MB> },
+              { title: "Divide by the count", body: <><MB>{t`\boldsymbol\mu_k^\star = \frac{\sum_n r_{n,k}\,\mathbf x_n}{\sum_n r_{n,k}}`}</MB><p>The numerator adds up the points in cluster k, the denominator counts them: the <strong>mean of cluster k</strong>. This is step 4 of the algorithm, and the reason for the name K-<em>means</em>.</p></> },
             ]}
           />
           <Callout kind="note">
@@ -358,13 +359,19 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
               [t`\propto`, "proportional to: divide the products by their sum to get probabilities"],
             ]}
           />
+          <p>
+            Where it comes from: the probability of "class k <em>and</em> x" can be written in two ways,{" "}
+            <M>{t`P(y_k\mid\mathbf x)\,p(\mathbf x) = p(\mathbf x\mid y_k)\,P(y_k)`}</M>. Divide both sides by p(x). It is the same
+            number for every class, so it never changes which class wins. To get real probabilities, divide by it:{" "}
+            <M>{t`p(\mathbf x) = \sum_k p(\mathbf x\mid y_k)P(y_k)`}</M>, the sum of all the products.
+          </p>
           <Steps
             title="A new iris flower with petal length 5.0 cm (one Gaussian per species)"
             steps={[
               { title: "Priors", body: <p>50 flowers of each species: 50/150 = 1/3 each.</p> },
-              { title: "Likelihoods at 5.0 cm", body: <p>setosa 0.000, versicolor 0.242, virginica 0.438 (setosa petals are about 1.5 cm, so 5.0 cm is impossibly far).</p> },
+              { title: "Likelihoods at 5.0 cm", body: <p>The height of each species' bell at 5.0 (formula in the next section). Versicolor has mean 4.26 and standard deviation 0.47: 0.242. Virginica has mean 5.55 and standard deviation 0.55: 0.438. Setosa petals are about 1.5 cm, so 5.0 cm is impossibly far: 0.000.</p> },
               { title: "Products", body: <p>0.000, 0.242/3 = 0.081, 0.438/3 = 0.146.</p> },
-              { title: "Normalize", body: <p>Divide by their sum 0.227: posteriors 0%, 36%, 64%. Predict <strong>virginica</strong>.</p> },
+              { title: "Normalize", body: <p>Divide by their sum, 0.081 + 0.146 = 0.227: posteriors 0%, 0.081/0.227 = 36%, 0.146/0.227 = 64%. Predict <strong>virginica</strong>.</p> },
               { title: "What if virginica were rare?", body: <p>With priors 0.3, 0.6, 0.1: 0.242 · 0.6 = 0.145 &gt; 0.438 · 0.1 = 0.044, so predict <strong>versicolor</strong>. The prior can overturn the likelihood.</p> },
             ]}
           />
@@ -465,6 +472,14 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
             ]}
           />
           <p>With D = 1 and Σ = σ², this is exactly the 1-D bell above.</p>
+          <Steps
+            title="The exponent by hand: μ = (0, 0), Σ = [[2, 0], [0, 1]], at x = (2, 1)"
+            steps={[
+              { title: "Invert Σ", body: <><p>A diagonal matrix is inverted entry by entry:</p><MB>{t`\boldsymbol\Sigma^{-1} = \begin{bmatrix}1/2&0\\0&1\end{bmatrix}`}</MB></> },
+              { title: "Multiply out", body: <MB>{t`(\mathbf x-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\mathbf x-\boldsymbol\mu) = \frac{2^2}{2} + \frac{1^2}{1} = 2 + 1 = 3`}</MB> },
+              { title: "Read it", body: <p>Each squared distance is divided by the variance in its own direction. A step of 2 along the wide direction costs 2, not 4. The density is proportional to <M>{t`e^{-3/2}`}</M>.</p> },
+            ]}
+          />
           <H>The covariance matrix</H>
           <p>
             Entry (d, d′) of Σ is the <strong>covariance</strong> of features d and d′,{" "}
@@ -484,8 +499,17 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
           </ul>
           <p>
             In general the ellipses' axes point along the <strong>eigenvectors</strong> of Σ, and their lengths are proportional to the
-            square roots of the <strong>eigenvalues</strong>.
+            square roots of the <strong>eigenvalues</strong>. An eigenvector is a direction that the matrix only stretches, without
+            turning it; the eigenvalue is the stretch factor.
           </p>
+          <Steps
+            title="The axes of the tilted ellipse, Σ = [[1, 0.8], [0.8, 1]]"
+            steps={[
+              { title: "Try the direction (1, 1)", body: <MB>{t`\begin{bmatrix}1&0.8\\0.8&1\end{bmatrix}\begin{bmatrix}1\\1\end{bmatrix} = \begin{bmatrix}1.8\\1.8\end{bmatrix} = 1.8\begin{bmatrix}1\\1\end{bmatrix}`}</MB> },
+              { title: "Try the direction (1, −1)", body: <MB>{t`\begin{bmatrix}1&0.8\\0.8&1\end{bmatrix}\begin{bmatrix}1\\-1\end{bmatrix} = \begin{bmatrix}0.2\\-0.2\end{bmatrix} = 0.2\begin{bmatrix}1\\-1\end{bmatrix}`}</MB> },
+              { title: "Read it", body: <p>The eigenvalues are 1.8 and 0.2. The long axis runs along the diagonal (1, 1), the short one across it. The ratio of their lengths is <M>{t`\sqrt{1.8/0.2} = \sqrt9 = 3`}</M>.</p> },
+            ]}
+          />
           <Think q="Σ = [[1, −0.8], [−0.8, 1]]. Which way do the ellipses tilt?">
             Along the other diagonal, from top-left to bottom-right: a negative covariance means x₂ tends to fall when x₁ rises.
           </Think>
@@ -521,9 +545,16 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
           <p>
             A product of many small densities <strong>underflows</strong>: <M>{t`10^{-200}\cdot10^{-200}`}</M> is already 0 in float64.
             The logarithm fixes this. It is monotone (increasing), so it does not move the maximum; and it turns the product into a
-            sum. Then we drop the constant <M>{t`-\tfrac12\ln(2\pi)`}</M> and flip the sign to turn the maximization into a
-            minimization, as usual:
+            sum.
           </p>
+          <Steps
+            title="From the product to the loss"
+            steps={[
+              { title: "Log of one Gaussian", body: <><p>The bell is a fraction times an exponential. The log of a product is a sum, and <M>{t`\ln e^u = u`}</M>:</p><MB>{t`\ln\mathcal N(x_n\mid\mu,\sigma^2) = \ln\frac{1}{\sqrt{2\pi\sigma^2}} - \frac{(x_n-\mu)^2}{2\sigma^2}`}</MB></> },
+              { title: "Simplify the first term", body: <><p>Since <M>{t`\sqrt{2\pi\sigma^2} = \sqrt{2\pi}\cdot\sigma`}</M> and <M>{t`\ln\frac1a = -\ln a`}</M>:</p><MB>{t`\ln\frac{1}{\sqrt{2\pi\sigma^2}} = -\tfrac12\ln(2\pi) - \ln\sigma`}</MB></> },
+              { title: "Drop the constant, flip the sign", body: <p><M>{t`-\tfrac12\ln(2\pi)`}</M> contains neither μ nor σ, so it doesn't affect where the best values are. Flipping the sign turns "maximize" into "minimize", as usual. Then add up over the N samples:</p> },
+            ]}
+          />
           <Formula
             title="Negative log-likelihood (NLL) of a 1-D Gaussian"
             plain="Maximizing the likelihood is the same as minimizing this sum: a penalty ln σ for a wide bell, plus each point's squared distance from μ in units of the variance."
@@ -540,16 +571,17 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
           <H>Step 2: solve for the mean</H>
           <Steps
             steps={[
-              { title: "Derivative", body: <MB>{t`\frac{\partial J}{\partial\mu} = \sum_{n=1}^{N}\frac{\mu - x_n}{\sigma^2} = 0`}</MB> },
-              { title: "Solve", body: <MB>{t`N\mu = \sum_n x_n\quad\Rightarrow\quad \hat\mu_{\text{MLE}} = \frac1N\sum_{n=1}^{N}x_n`}</MB> },
+              { title: "Derivative", body: <><p><M>{t`\ln\sigma`}</M> has no μ in it. The derivative of <M>{t`(x_n-\mu)^2`}</M> with respect to μ is <M>{t`2(\mu - x_n)`}</M>, and the 2 cancels:</p><MB>{t`\frac{\partial J}{\partial\mu} = \sum_{n=1}^{N}\frac{2(\mu - x_n)}{2\sigma^2} = \sum_{n=1}^{N}\frac{\mu - x_n}{\sigma^2} = 0`}</MB></> },
+              { title: "Solve", body: <><p>Multiply by σ². Summing μ over N samples gives Nμ:</p><MB>{t`N\mu - \sum_n x_n = 0\quad\Rightarrow\quad \hat\mu_{\text{MLE}} = \frac1N\sum_{n=1}^{N}x_n`}</MB></> },
               { title: "Setosa", body: <p>The <strong>sample mean</strong>: μ̂ ≈ 1.46 cm. In D dimensions the same formula holds with vectors.</p> },
             ]}
           />
           <H>Step 3: solve for the variance</H>
           <Steps
             steps={[
-              { title: "Derivative", body: <MB>{t`\frac{\partial J}{\partial\sigma} = \frac{N}{\sigma} - \sum_{n=1}^{N}\frac{(x_n-\mu)^2}{\sigma^3} = 0`}</MB> },
-              { title: "Solve, plug in μ̂", body: <MB>{t`\hat\sigma^2_{\text{MLE}} = \frac1N\sum_{n=1}^{N}(x_n-\hat\mu_{\text{MLE}})^2`}</MB> },
+              { title: "Derivative", body: <><p><M>{t`\frac{d}{d\sigma}\ln\sigma = \frac1\sigma`}</M>, once per sample. And <M>{t`\frac{1}{2\sigma^2} = \frac12\sigma^{-2}`}</M> has derivative <M>{t`-\sigma^{-3}`}</M>:</p><MB>{t`\frac{\partial J}{\partial\sigma} = \frac{N}{\sigma} - \sum_{n=1}^{N}\frac{(x_n-\mu)^2}{\sigma^3} = 0`}</MB></> },
+              { title: "Multiply by σ³", body: <MB>{t`N\sigma^2 - \sum_{n=1}^{N}(x_n-\mu)^2 = 0`}</MB> },
+              { title: "Divide by N, plug in μ̂", body: <MB>{t`\hat\sigma^2_{\text{MLE}} = \frac1N\sum_{n=1}^{N}(x_n-\hat\mu_{\text{MLE}})^2`}</MB> },
               { title: "Setosa", body: <p>The <strong>sample variance, dividing by N</strong>: σ̂² ≈ 0.030 cm², σ̂ ≈ 0.17 cm.</p> },
               { title: "In D dimensions", body: <MB>{t`\hat{\boldsymbol\Sigma}_{\text{MLE}} = \frac1N\sum_{n=1}^{N}(\mathbf x_n-\hat{\boldsymbol\mu})(\mathbf x_n-\hat{\boldsymbol\mu})^\top`}</MB> },
             ]}
@@ -590,12 +622,17 @@ p = np.full(1000, 0.01)
 print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs doesn't
 `}
           />
-          <Callout kind="exam">
-            Exam practice (4 points): waiting times 1, 2 and 6 minutes, assumed i.i.d. with the exponential density{" "}
-            <M>{t`p(x\mid\lambda) = \lambda e^{-\lambda x}`}</M>. The same three moves: NLL{" "}
-            <M>{t`J(\lambda) = -\sum_n\ln(\lambda e^{-\lambda x_n}) = -N\ln\lambda + \lambda\sum_n x_n`}</M>; derivative{" "}
-            <M>{t`-N/\lambda + \sum_n x_n = 0`}</M>; solve <M>{t`\hat\lambda = N/\sum_n x_n = 3/9 = 1/3`}</M>. Answer (B).
-          </Callout>
+          <Steps
+            problem
+            title="Exam practice (4 points): waiting times 1, 2 and 6 minutes, i.i.d. with density p(x | λ) = λe^(−λx). The maximum-likelihood λ?"
+            steps={[
+              { title: "Log of one density", body: <MB>{t`\ln(\lambda e^{-\lambda x_n}) = \ln\lambda - \lambda x_n`}</MB> },
+              { title: "Negative log-likelihood", body: <MB>{t`J(\lambda) = -\sum_n(\ln\lambda - \lambda x_n) = -N\ln\lambda + \lambda\sum_n x_n`}</MB> },
+              { title: "Derivative", body: <MB>{t`-\frac N\lambda + \sum_n x_n = 0`}</MB> },
+              { title: "Solve", body: <MB>{t`\hat\lambda = \frac{N}{\sum_n x_n} = \frac{3}{1+2+6} = \frac13`}</MB> },
+              { title: "Answer", body: <p>(B) 1/3: one over the average waiting time, 3 minutes.</p> },
+            ]}
+          />
           <Callout kind="exam">
             Exam practice (2 points): 1000 samples, each with density 0.01. <code>np.prod(p)</code> prints 0.0 (underflow) and its log
             −inf, but <code>np.sum(np.log(p))</code> computes <M>{t`1000\cdot\ln 0.01 = 1000\cdot(-4.605) = -4605.2`}</M>. Answer (B).
@@ -655,13 +692,22 @@ print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs
             ]}
           />
           <H>The maximum-likelihood variance is biased</H>
-          <MB>{t`\mathbb E_{\mathbf X}\big[\hat\sigma^2_{\text{MLE}}\big] = \frac{N-1}{N}\,\sigma^2 \ne \sigma^2\qquad\text{(proof: Bishop, Exercise 1.12)}`}</MB>
+          <MB>{t`\mathbb E_{\mathbf X}\big[\hat\sigma^2_{\text{MLE}}\big] = \frac{N-1}{N}\,\sigma^2 \ne \sigma^2`}</MB>
           <p>
             Why too small? The distances are measured to μ̂, and μ̂ is the point <em>closest to the data</em>: no other point, not even
             the true μ, has a smaller sum of squared distances to the samples. So{" "}
             <M>{t`\sum_n(x_n-\hat\mu)^2\le\sum_n(x_n-\mu)^2`}</M>, and on average the spread is underestimated. The extreme case is
             N = 1: μ̂ = x₁, so σ̂² = 0 whatever the true variance.
           </p>
+          <Steps
+            title="Where the factor (N − 1)/N comes from (the slides skip this proof)"
+            steps={[
+              { title: "Split each distance in two", body: <><p>From the sample to μ̂, and from μ̂ to μ:</p><MB>{t`x_n - \mu = (x_n - \hat\mu) + (\hat\mu - \mu)`}</MB></> },
+              { title: "Square and add up", body: <><MB>{t`\sum_n(x_n-\mu)^2 = \sum_n(x_n-\hat\mu)^2 + N(\hat\mu-\mu)^2`}</MB><p>The mixed term is <M>{t`2(\hat\mu-\mu)\sum_n(x_n-\hat\mu)`}</M>. It is 0, because deviations from the sample mean always cancel out.</p></> },
+              { title: "Average over all data sets", body: <><p>On the left, each of the N terms averages to σ². On the right, the first sum is <M>{t`N\hat\sigma^2_{\text{MLE}}`}</M>, and <M>{t`(\hat\mu-\mu)^2`}</M> averages to the variance of the sample mean, σ²/N (derived below):</p><MB>{t`N\sigma^2 = N\,\mathbb E\big[\hat\sigma^2_{\text{MLE}}\big] + N\cdot\frac{\sigma^2}{N}`}</MB></> },
+              { title: "Solve", body: <MB>{t`\mathbb E\big[\hat\sigma^2_{\text{MLE}}\big] = \sigma^2 - \frac{\sigma^2}{N} = \frac{N-1}{N}\,\sigma^2`}</MB> },
+            ]}
+          />
           <p>
             The bias vanishes as N → ∞ (the factor (N − 1)/N → 1): the estimator is <strong>asymptotically unbiased</strong>. Dividing
             by N − 1 instead of N removes the bias exactly; this is <strong>Bessel's correction</strong>, and it is what{" "}
@@ -676,9 +722,18 @@ print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs
           <MB>{t`\operatorname{var}(\hat{\boldsymbol\theta}_{\mathbf X}) = \mathbb E_{\mathbf X}\Big[\big(\hat{\boldsymbol\theta}_{\mathbf X} - \mathbb E_{\mathbf X}[\hat{\boldsymbol\theta}_{\mathbf X}]\big)^2\Big]`}</MB>
           <p>
             For the sample mean on data from <M>{t`\mathcal N(0,1)`}</M>: with N = 5, the estimates have variance ≈ 0.20; with N = 50,
-            ≈ 0.02. In general the sample mean's variance is <M>{t`\sigma^2/N`}</M>, so more data makes it steadier. The ideal estimator
-            has zero bias and zero variance.
+            ≈ 0.02. In general it is <M>{t`\sigma^2/N`}</M>, so more data makes the mean steadier:
           </p>
+          <Steps
+            title="Why var(μ̂) = σ²/N"
+            steps={[
+              { title: "Two rules for variances", body: <p>For independent variables, the variance of a sum is the sum of the variances. Multiplying a variable by c multiplies its variance by c².</p> },
+              { title: "The sum", body: <MB>{t`\operatorname{var}\Big(\sum_nx_n\Big) = N\sigma^2`}</MB> },
+              { title: "Multiply by 1/N", body: <MB>{t`\operatorname{var}(\hat\mu) = \frac{1}{N^2}\cdot N\sigma^2 = \frac{\sigma^2}{N}`}</MB> },
+              { title: "Check", body: <p>σ² = 1 and N = 5: 1/5 = 0.20 ✓. N = 50: 1/50 = 0.02 ✓.</p> },
+            ]}
+          />
+          <p>The ideal estimator has zero bias and zero variance.</p>
           <H>Bias and variance together</H>
           <p>
             High bias, low variance: wrong on average, but consistently so. Low bias, high variance: right on average, but each
@@ -692,6 +747,11 @@ print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs
             tex={t`\mathbb E_{\mathbf X}\big[(\hat\theta_{\mathbf X}-\theta)^2\big] = \operatorname{bias}(\hat\theta_{\mathbf X})^2 + \operatorname{var}(\hat\theta_{\mathbf X})`}
             symbols={[[t`\hat\theta_{\mathbf X}`, "the estimate from data set X; θ the truth"]]}
           />
+          <p>
+            Why: write m for the average estimate. The error splits into <M>{t`\hat\theta - \theta = (\hat\theta - m) + (m - \theta)`}</M>.
+            Square it and average. The first part squared gives the variance, the second gives the bias squared. The mixed term
+            averages to 0, because <M>{t`\hat\theta - m`}</M> is 0 on average.
+          </p>
           <PyCell
             title="Check by simulation: bias of σ̂², variance of μ̂"
             code={py`

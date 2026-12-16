@@ -24,8 +24,8 @@ export const midtermReview: Section = {
       <p>
         The midterm results showed figure questions went best (49% of the points earned) and <strong>code (33%) and math by hand
         (30%)</strong> worst; math questions were most often left blank. The instructor's advice for the final: redo the slides' hand
-        computations on paper, and predict what code prints before you run it. Each block below is one midterm question type. Cover the
-        steps, solve it on paper, then check.
+        computations on paper, and predict what code prints before you run it. Each block below is one midterm question type. Solve it
+        on paper first, then open the solution.
       </p>
       <Callout kind="exam">
         A blank is worth 0, a blind guess 0 on average, but a guess after ruling out one option is worth +1/16 of the points. Many of the
@@ -34,6 +34,7 @@ export const midtermReview: Section = {
 
       <H>1. Count the parameters of a PyTorch MLP</H>
       <Steps
+        problem
         title="Sequential(Linear(4, 8), Tanh(), Linear(8, 8), Tanh(), Linear(8, 3)): what does sum(p.numel()) print?"
         steps={[
           { title: "Rule", body: <p>Each <code>Linear(i, o)</code> has a weight (o × i) and a bias (o): <M>{t`io + o`}</M>. Activations have no parameters.</p> },
@@ -46,6 +47,7 @@ export const midtermReview: Section = {
 
       <H>2. Steepest descent on a contour plot</H>
       <Steps
+        problem
         title="J(θ) = ½(θ₁² + 4θ₂²), point θ′ = (2, 1). Which direction decreases J fastest?"
         steps={[
           { title: "Gradient", body: <MB>{t`\nabla J = (\theta_1,\ 4\theta_2) = (2,\ 4)`}</MB> },
@@ -58,17 +60,19 @@ export const midtermReview: Section = {
 
       <H>3. The best constant prediction, and an outlier</H>
       <Steps
+        problem
         title="Under the MSE, the best constant for y = (1, 2, 2, 3) is? Then a fifth point y = 12 is added."
         steps={[
           { title: "Best constant = the mean", body: <MB>{t`\frac{d}{dc}\frac1N\sum_n(c - y_n)^2 = \frac2N\sum_n(c - y_n) = 0\ \Rightarrow\ c = \bar y = \frac{1+2+2+3}{4} = 2`}</MB> },
           { title: "Add the outlier", body: <MB>{t`\bar y = \frac{8 + 12}{5} = 4`}</MB> },
-          { title: "Read it", body: <p>One point moved the constant by (12 − 2)/5 = 2: the mean (and the MSE) is pulled hard by outliers, because the squared error weights large residuals heavily. (Under the absolute error the best constant is the median, which here only moves from 2 to 2.)</p> },
+          { title: "Read it", body: <p>One point moved the constant by (12 − 2)/5 = 2: the mean (and the MSE) is pulled hard by outliers, because the squared error weights large residuals heavily. (Under the absolute error the best constant is the median, which stays at 2 here.)</p> },
         ]}
       />
       <See to="l1/model-mse">Lecture 1: the model and the MSE</See>
 
       <H>4. Softmax regression: the gradient for one example</H>
       <Steps
+        problem
         title="K = 3, x̃ = (1, 2, 1), prediction ŷ = (0.7, 0.2, 0.1), true class 2 (the second)"
         steps={[
           { title: "Formula (memorize)", body: <MB>{t`\nabla_{\mathbf W}J = (\hat{\mathbf y} - \mathbf y)\,\tilde{\mathbf x}^\top,\qquad\mathbf y = \text{one-hot} = (0, 1, 0)`}</MB> },
@@ -81,6 +85,7 @@ export const midtermReview: Section = {
 
       <H>5. Backprop by hand: the gradient at the pre-activations</H>
       <Steps
+        problem
         title="Hidden layer h = ReLU(z) with z = (2, −1); the backward pass has brought ∂J/∂h = (0.5, 0.3)"
         steps={[
           { title: "Rule", body: <MB>{t`\frac{\partial J}{\partial\mathbf z} = \frac{\partial J}{\partial\mathbf h}\odot\phi'(\mathbf z)\qquad\text{(entry by entry)}`}</MB> },
@@ -93,6 +98,7 @@ export const midtermReview: Section = {
 
       <H>6. Validation and test: which checkpoint to keep</H>
       <Steps
+        problem
         title="Checkpoints after epochs 10, 20, 30 have validation losses 0.40, 0.31, 0.35 and test losses 0.42, 0.33, 0.32. Which do you keep, and what do you report?"
         steps={[
           { title: "Choose with the validation set", body: <p>Keep epoch 20: lowest validation loss (early stopping).</p> },
@@ -103,6 +109,7 @@ export const midtermReview: Section = {
 
       <H>7. Momentum under a constant gradient</H>
       <Steps
+        problem
         title="v ← ρv − ηg, θ ← θ + v, with ρ = 0.9, η = 0.1, constant g = 1, v₀ = 0"
         steps={[
           { title: "First steps", body: <MB>{t`v_1 = -0.1,\quad v_2 = 0.9(-0.1) - 0.1 = -0.19,\quad v_3 = 0.9(-0.19) - 0.1 = -0.271`}</MB> },
@@ -115,9 +122,10 @@ export const midtermReview: Section = {
 
       <H>8. Two-class softmax is logistic regression</H>
       <Steps
+        problem
         title="Softmax with K = 2, scores z₁ = w₁⊤x + b₁ and z₂ = w₂⊤x + b₂"
         steps={[
-          { title: "Probability of class 1", body: <MB>{t`p_1 = \frac{e^{z_1}}{e^{z_1} + e^{z_2}} = \frac{1}{1 + e^{-(z_1 - z_2)}} = \sigma(z_1 - z_2)`}</MB> },
+          { title: "Probability of class 1", body: <><p>Divide top and bottom by <M>{t`e^{z_1}`}</M>:</p><MB>{t`p_1 = \frac{e^{z_1}}{e^{z_1} + e^{z_2}} = \frac{1}{1 + e^{-(z_1 - z_2)}} = \sigma(z_1 - z_2)`}</MB></> },
           { title: "So", body: <p>It's logistic regression with <M>{t`\mathbf w = \mathbf w_1 - \mathbf w_2`}</M> and <M>{t`b = b_1 - b_2`}</M>. Only the difference matters: adding the same vector to both rows changes nothing (the softmax is over-parameterized).</p> },
           { title: "Numbers", body: <p>z₁ = 2, z₂ = 0: p₁ = σ(2) = 0.881, the same as e²/(e² + 1) = 7.389/8.389.</p> },
         ]}
@@ -126,6 +134,7 @@ export const midtermReview: Section = {
 
       <H>9. Universal approximation: a staircase from sigmoids</H>
       <Steps
+        problem
         title="Build f(x) = 0 for x < 1, 2 for 1 ≤ x < 3, 5 for x ≥ 3 from sigmoid neurons"
         steps={[
           { title: "One step", body: <p>A neuron <M>{t`\sigma(k(x - c))`}</M> with a large weight k is ≈ 0 left of c and ≈ 1 right of it: a step at c. Its bias is <M>{t`-kc`}</M>.</p> },
@@ -155,6 +164,7 @@ print(np.mean((y_hat.ravel() - y) ** 2))     # fixed
 
       <H>11. model.train() and model.eval()</H>
       <Steps
+        problem
         title="A loop calls model.eval() before validating at the end of epoch 1, and never calls model.train()"
         steps={[
           { title: "What eval() does", body: <p>Dropout off; batch norm uses its running statistics instead of the minibatch's.</p> },
@@ -166,6 +176,7 @@ print(np.mean((y_hat.ravel() - y) ** 2))     # fixed
 
       <H>12. L2 regularization with a huge λ</H>
       <Steps
+        problem
         title="Order-9 polynomial, loss = MSE + (λ/2)‖w‖², bias not penalized, λ = 1000"
         steps={[
           { title: "Extreme", body: <p>λ → ∞ forces every penalized weight to ≈ 0.</p> },
@@ -177,6 +188,7 @@ print(np.mean((y_hat.ravel() - y) ** 2))     # fixed
 
       <H>13. Kernel size, stride and padding from a picture</H>
       <Steps
+        problem
         title="A drawing shows a 5 × 5 input with a ring of zeros around it, 3 × 3 windows, and neighbouring windows 2 cells apart"
         steps={[
           { title: "Kernel size F", body: <p>the size of one window: 3.</p> },

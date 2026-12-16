@@ -146,6 +146,9 @@ export const lecture7: Lecture = {
             signed distances into one number. Look at the last column first: multiplying the distance by the label makes it positive
             for every point on its correct side, whichever class it is.
           </p>
+          <p className="muted">
+            Each r comes from the formula above. For x₂ = (1.9, 0.4): <M>{t`r = (3\cdot1.9 + 4\cdot0.4 - 10)/5 = -2.7/5 = -0.54`}</M>.
+          </p>
           <Table
             head={["flower", <M>{t`y_n`}</M>, <M>{t`r_n`}</M>, <M>{t`|r_n|`}</M>, <M>{t`y_nr_n`}</M>]}
             rows={[
@@ -269,7 +272,8 @@ export const lecture7: Lecture = {
           <H>Step 3: max of 1/‖w‖ = min of ½‖w‖²</H>
           <p>
             Making <M>{t`1/\|\mathbf w\|`}</M> as large as possible is the same as making <M>{t`\|\mathbf w\|`}</M> as small as
-            possible. Squaring it doesn't change which w is smallest (lengths are never negative), and it removes the square root, so
+            possible: <M>{t`\|\mathbf w\| = 2`}</M> gives a margin of 1/2, <M>{t`\|\mathbf w\| = 1`}</M> a margin of 1. Squaring
+            doesn't change which w is smallest (lengths are never negative), and it removes the square root, so
             the objective becomes a simple quadratic. The ½ is there only so the derivative comes out as w instead of 2w. (It's the
             same kind of trick as "maximum likelihood = minimum negative log-likelihood" in Lecture 3.)
           </p>
@@ -289,8 +293,9 @@ export const lecture7: Lecture = {
             steps={[
               { title: "Constraints", body: <MB>{t`-(2w + b)\ge 1\quad\text{and}\quad 8w + b\ge 1`}</MB> },
               { title: "Objective", body: <p>Minimize <M>{t`\tfrac12 w^2`}</M>: the flattest line that still reaches −1 at x = 2 and +1 at x = 8.</p> },
-              { title: "Both constraints active (both points are support vectors)", body: <MB>{t`2w + b = -1,\quad 8w + b = 1\ \Rightarrow\ 6w = 2\ \Rightarrow\ w^\star = \tfrac13,\quad b^\star = -1 - \tfrac23 = -\tfrac53`}</MB> },
-              { title: "Boundary and margin", body: <MB>{t`z = 0 \iff x = \frac{5/3}{1/3} = 5\ \text{(halfway)},\qquad\text{margin} = \frac{1}{|w|} = 3`}</MB> },
+              { title: "How small can w be?", body: <><p>Add the two constraints. b cancels:</p><MB>{t`(-2w - b) + (8w + b)\ge 1 + 1\ \Rightarrow\ 6w\ge2\ \Rightarrow\ w\ge\tfrac13`}</MB><p>The smallest allowed value is <M>{t`w^\star = \tfrac13`}</M>.</p></> },
+              { title: "Find b", body: <><p>The sum can only be exactly 2 if each constraint is exactly 1. So both hold with equality, and both points are support vectors:</p><MB>{t`2w + b = -1\ \Rightarrow\ b^\star = -1 - \tfrac23 = -\tfrac53`}</MB></> },
+              { title: "Boundary and margin", body: <><p>Set <M>{t`\tfrac13x - \tfrac53 = 0`}</M> and solve for x:</p><MB>{t`x = \frac{5/3}{1/3} = 5\ \text{(halfway)},\qquad\text{margin} = \frac{1}{|w|} = 3`}</MB></> },
               { title: "Check", body: <p>z(2) = 2/3 − 5/3 = −1 and z(8) = 8/3 − 5/3 = 1: both on their margin lines. A steeper w would also be feasible but has a larger <M>{t`\tfrac12w^2`}</M>. scikit-learn's <code>SVC(kernel="linear")</code> returns w = 0.333, b = −1.667.</p> },
             ]}
           />
@@ -366,6 +371,7 @@ export const lecture7: Lecture = {
             ]}
           />
           <Steps
+            problem
             title="Exam practice (from Lecture 8, 5 points): minimize f = (θ₁ − 2)² + 3θ₂² subject to θ₁ + θ₂ = 6"
             steps={[
               { title: "Constraint as g = 0, and L", body: <MB>{t`g = \theta_1 + \theta_2 - 6,\qquad L = (\theta_1-2)^2 + 3\theta_2^2 + a(\theta_1 + \theta_2 - 6)`}</MB> },
@@ -534,11 +540,20 @@ export const lecture7: Lecture = {
           </p>
           <p>
             Of these conditions only complementary slackness is non-linear. Once you know which points are support vectors, the rest
-            is a system of linear equations, and QP solvers exploit exactly that. On iris the solution has just two non-zero
-            multipliers, <M>{t`a\approx1.18`}</M> each:
+            is a system of linear equations. On iris there are just two support vectors, so we can solve it by hand.
           </p>
-          <MB>{t`\mathbf w = 1.18\,(3.0,\ 1.1) - 1.18\,(1.9,\ 0.4) = 1.18\,(1.1,\ 0.7)\approx(1.3,\ 0.8),\qquad b = 1 - \mathbf w^\top(3.0,\ 1.1)\approx -3.8`}</MB>
           <Steps
+            title="The iris SVM from its two support vectors: (3.0, 1.1) with y = +1 and (1.9, 0.4) with y = −1"
+            steps={[
+              { title: "The multipliers are equal", body: <p><M>{t`\sum_na_ny_n = 0`}</M> says <M>{t`a_1 - a_2 = 0`}</M>. Call both of them a.</p> },
+              { title: "w in terms of a", body: <MB>{t`\mathbf w = a\,(3.0,\ 1.1) - a\,(1.9,\ 0.4) = a\,(1.1,\ 0.7)`}</MB> },
+              { title: "Both points sit on their margin lines", body: <><p>The first has <M>{t`\mathbf w^\top\mathbf x + b = 1`}</M>, the second <M>{t`\mathbf w^\top\mathbf x + b = -1`}</M>. Subtract the second from the first, and b cancels:</p><MB>{t`\mathbf w^\top(1.1,\ 0.7) = 2`}</MB></> },
+              { title: "Solve for a", body: <MB>{t`a\,(1.1^2 + 0.7^2) = 1.70\,a = 2\ \Rightarrow\ a = \frac{2}{1.70}\approx1.176`}</MB> },
+              { title: "w and b", body: <MB>{t`\mathbf w = 1.176\,(1.1,\ 0.7)\approx(1.294,\ 0.824),\qquad b = 1 - (1.294\cdot3.0 + 0.824\cdot1.1)\approx-3.788`}</MB> },
+            ]}
+          />
+          <Steps
+            problem
             title="Exam practice (2 + 1 points): two support vectors, x₁ = (2, 1) with y₁ = +1, a₁ = 0.4; x₂ = (0, 2) with y₂ = −1, a₂ = 0.4"
             steps={[
               { title: "w from stationarity", body: <MB>{t`\mathbf w = a_1y_1\mathbf x_1 + a_2y_2\mathbf x_2 = 0.4\,(2, 1) - 0.4\,(0, 2) = (0.8,\ 0.4) - (0,\ 0.8) = (0.8,\ -0.4)`}</MB> },
@@ -615,6 +630,11 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
               [t`\xi_n > 1`, "misclassified (e.g. y z = −0.76 → ξ = 1.76)"],
             ]}
           />
+          <p className="muted">
+            Why <M>{t`|y_n - z| = 1 - y_nz`}</M> for a point that misses its margin: the label is ±1, so multiplying by it doesn't change
+            an absolute value, and <M>{t`y_n^2 = 1`}</M>. Hence <M>{t`|y_n - z| = |y_n^2 - y_nz| = |1 - y_nz|`}</M>, and here{" "}
+            <M>{t`y_nz < 1`}</M>, so the inside is already positive.
+          </p>
           <Formula
             title="Soft-margin linear SVM"
             plain="Make the margin wide (small ‖w‖) while paying C for every unit of slack; each point may miss its margin by its slack."
@@ -671,9 +691,9 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             title="Binary cross-entropy with ±1 labels"
             steps={[
               { title: "BCE with labels {0, 1}, as a sum", body: <MB>{t`-\sum_n\left[y_n\ln\sigma(z_n) + (1-y_n)\ln(1-\sigma(z_n))\right]`}</MB> },
-              { title: "Each point keeps one term", body: <><MB>{t`-\ln\sigma(z_n)\ \ (y_n = 1)\qquad -\ln(1 - \sigma(z_n)) = -\ln\sigma(-z_n)\ \ (y_n = 0)`}</MB><p>using <M>{t`1 - \sigma(z) = \sigma(-z)`}</M>.</p></> },
-              { title: "Relabel 0 as −1: one formula", body: <MB>{t`\text{BCE} = -\sum_n\ln\sigma(y_nz_n) = \sum_n\ln\!\left(1 + e^{-y_nz_n}\right)`}</MB> },
-              { title: "Add L2 and multiply by C = 1/λ", body: <><MB>{t`C\sum_n\ln(1 + e^{-y_nz_n}) + \tfrac12\|\mathbf w\|^2`}</MB><p>Multiplying by a positive constant changes no minimizer. Now the two models differ <strong>only in the per-point loss</strong>.</p></> },
+              { title: "Each point keeps one term", body: <><MB>{t`-\ln\sigma(z_n)\ \ (y_n = 1)\qquad -\ln(1 - \sigma(z_n)) = -\ln\sigma(-z_n)\ \ (y_n = 0)`}</MB><p>This uses <M>{t`1 - \sigma(z) = \sigma(-z)`}</M>. To see it, multiply top and bottom by <M>{t`e^{z}`}</M>: <M>{t`1 - \frac{1}{1+e^{-z}} = \frac{e^{-z}}{1 + e^{-z}} = \frac{1}{e^{z} + 1} = \sigma(-z)`}</M>.</p></> },
+              { title: "Relabel 0 as −1: one formula", body: <><p>With labels ±1, both cases read <M>{t`-\ln\sigma(y_nz_n)`}</M>. And <M>{t`-\ln\frac{1}{1+e^{-u}} = \ln(1+e^{-u})`}</M>, so:</p><MB>{t`\text{BCE} = -\sum_n\ln\sigma(y_nz_n) = \sum_n\ln\!\left(1 + e^{-y_nz_n}\right)`}</MB></> },
+              { title: "Add L2 and multiply by C = 1/λ", body: <><p>Start from <M>{t`\text{BCE} + \tfrac\lambda2\|\mathbf w\|^2`}</M> and divide by λ:</p><MB>{t`C\sum_n\ln(1 + e^{-y_nz_n}) + \tfrac12\|\mathbf w\|^2`}</MB><p>Multiplying by a positive constant changes no minimizer. Now the two models differ <strong>only in the per-point loss</strong>.</p></> },
             ]}
           />
           <LossCompareWidget />

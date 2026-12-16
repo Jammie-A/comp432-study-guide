@@ -339,6 +339,10 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             new thing: <M>{t`\boldsymbol\theta`}</M> is used at every step, so its gradient is a <strong>sum of one contribution per step</strong>{" "}
             (the multivariable chain rule adds the paths).
           </p>
+          <p>
+            Why a sum? Change a shared weight a tiny bit, and it changes in <em>every</em> copy of the cell at once. Each copy moves
+            the loss a little on its own, and the total change is all those little changes added up.
+          </p>
           <Formula
             plain="The gradient for the shared parameters is the sum, over all steps, of what that step's copy of the cell contributes."
             tex={t`\nabla_{\boldsymbol\theta}J = \sum_{t=1}^{T}\left(\mathbf J_{\boldsymbol\theta}\mathbf h_t\right)^{\!\top}\nabla_{\mathbf h_t}J`}
@@ -357,10 +361,30 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
               [t`(\mathbf W^{(\text{hh})})^\top`, "backprop through the linear map h_{t−1} ↦ W_hh h_{t−1} (Lecture 4: transpose)"],
             ]}
           />
+          <Steps
+            title="Where this formula comes from"
+            steps={[
+              { title: "Split one RNN step in two", body: <><p>First a linear part, then the tanh:</p><MB>{t`\mathbf a_t = \mathbf W^{(\text{in})}\mathbf x_t + \mathbf W^{(\text{hh})}\mathbf h_{t-1} + \mathbf b,\qquad \mathbf h_t = \tanh(\mathbf a_t)`}</MB></> },
+              { title: "Backward through the tanh", body: <><p>Each entry of <M>{t`\mathbf h_t`}</M> depends only on the same entry of <M>{t`\mathbf a_t`}</M>, with slope <M>{t`\tanh'(a) = 1 - \tanh^2(a) = 1 - h^2`}</M>. So multiply entry by entry:</p><MB>{t`\nabla_{\mathbf a_t}J = (1 - \mathbf h_t\odot\mathbf h_t)\odot\nabla_{\mathbf h_t}J`}</MB></> },
+              { title: "Backward through the linear part", body: <><p>Entry j of <M>{t`\mathbf h_{t-1}`}</M> feeds every entry i of <M>{t`\mathbf a_t`}</M>, with weight <M>{t`W^{(\text{hh})}_{ij}`}</M>. Add up all those paths:</p><MB>{t`\frac{\partial J}{\partial h_{t-1,j}} = \sum_i W^{(\text{hh})}_{ij}\,\frac{\partial J}{\partial a_{t,i}}`}</MB><p>The sum runs down column j of <M>{t`\mathbf W^{(\text{hh})}`}</M>, which is row j of its transpose. That is where the transpose comes from.</p></> },
+              { title: "Put both together", body: <p>Slopes first, then the transposed weights: the formula above. Multiplying by a diagonal matrix is the same as multiplying entry by entry.</p> },
+            ]}
+          />
           <p>
-            Reaching step 1 from step T takes <strong>T − 1 such factors</strong>. Scalar case: the gradient is multiplied by{" "}
-            <M>{t`w_{hh}(1 - h_t^2)`}</M> per step. With <M>{t`|w_{hh}| \le 1`}</M> and slopes below 1, that is a number below 1, raised to
-            the power T − 1: it vanishes exponentially. With a large <M>{t`w_{hh}`}</M> it can explode instead.
+            Reaching step 1 from step T takes <strong>T − 1 such factors</strong>. With a single hidden unit (H = 1), the gradient is
+            multiplied by <M>{t`w_{hh}(1 - h_t^2)`}</M> per step. What 99 such factors do (T = 100):
+          </p>
+          <Table
+            head={["factor per step", "after 99 steps", ""]}
+            rows={[
+              ["0.5", <M>{t`0.5^{99}\approx 1.6\cdot10^{-30}`}</M>, "vanished"],
+              ["0.9", <M>{t`0.9^{99}\approx 0.00003`}</M>, "vanished, even though 0.9 is close to 1"],
+              ["1.1", <M>{t`1.1^{99}\approx 12\,500`}</M>, "exploded"],
+            ]}
+          />
+          <p>
+            The slope <M>{t`1 - h_t^2`}</M> is never above 1. So with <M>{t`|w_{hh}| \le 1`}</M> the factor is below 1 and the gradient
+            vanishes. It can only explode if <M>{t`w_{hh}`}</M> is large.
           </p>
           <H>Worked example: BPTT on the three-step RNN</H>
           <Steps
@@ -485,7 +509,7 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           <Steps
             title="One LSTM step by hand (H = 1): c_{t−1} = 1, pre-activations z_f = 2, z_i = 0, z_c = 1, z_o = 0"
             steps={[
-              { title: "Gates", body: <MB>{t`f = \sigma(2) = 0.8808,\quad i = \sigma(0) = 0.5,\quad o = \sigma(0) = 0.5`}</MB> },
+              { title: "Gates", body: <><p>Put each pre-activation through the sigmoid <M>{t`\sigma(z) = 1/(1+e^{-z})`}</M>:</p><MB>{t`f = \sigma(2) = \frac{1}{1 + e^{-2}} = \frac{1}{1.1353} = 0.8808,\quad i = \sigma(0) = \frac{1}{1+1} = 0.5,\quad o = \sigma(0) = 0.5`}</MB></> },
               { title: "Candidate", body: <MB>{t`\tilde c = \tanh(1) = 0.7616`}</MB> },
               { title: "Memory", body: <MB>{t`c_t = 0.8808\cdot 1 + 0.5\cdot 0.7616 = 0.8808 + 0.3808 = 1.2616`}</MB> },
               { title: "State", body: <MB>{t`h_t = 0.5\cdot\tanh(1.2616) = 0.5\cdot 0.8515 = 0.4258`}</MB> },
@@ -493,10 +517,19 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             ]}
           />
           <H>Why the memory path keeps the gradient</H>
-          <p>
-            Along the memory, <M>{t`\partial\mathbf c_t/\partial\mathbf c_{t-1} = \operatorname{diag}(\mathbf f_t)`}</M> (plus terms through
-            the gates). If the network learns <M>{t`\mathbf f_t\approx 1`}</M>, the gradient flows back almost unchanged over many steps. A
-            vanilla RNN has no such path: every step back goes through <M>{t`\mathbf W^{(\text{hh})}`}</M> and a tanh.
+          <Steps
+            title="The gradient along the memory"
+            steps={[
+              { title: "Write the memory update for one entry", body: <MB>{t`c_t = f_t\,c_{t-1} + i_t\,\tilde c_t`}</MB> },
+              { title: "Differentiate with respect to the old memory", body: <><p>On the direct path, <M>{t`f_t`}</M>, <M>{t`i_t`}</M> and <M>{t`\tilde c_t`}</M> count as constants. The second term then has no <M>{t`c_{t-1}`}</M> in it, so its derivative is 0:</p><MB>{t`\frac{\partial c_t}{\partial c_{t-1}} = f_t`}</MB></> },
+              { title: "Many steps", body: <><p>Each step back multiplies by one more forget gate:</p><MB>{t`\frac{\partial c_T}{\partial c_1} = f_2\cdot f_3\cdots f_T`}</MB></> },
+              { title: "Compare", body: <p>If the network learns <M>{t`f\approx 1`}</M>, this product stays near 1 and the gradient survives. In the vanilla RNN every factor is <M>{t`w_{hh}(1 - h_t^2)`}</M>, with a tanh slope that the network can't hold at 1.</p> },
+            ]}
+          />
+          <p className="muted">
+            There are also indirect paths: the old memory shapes <M>{t`\mathbf h_{t-1}`}</M>, which feeds the gates. They add more
+            terms, but the direct path is the one that keeps the gradient alive. With vectors, the same result reads{" "}
+            <M>{t`\partial\mathbf c_t/\partial\mathbf c_{t-1} = \operatorname{diag}(\mathbf f_t)`}</M>: one factor per entry.
           </p>
           <Callout kind="note">
             Initialization matters. With PyTorch's default, the forget-gate pre-activation starts near 0, so <M>{t`f = \sigma(0) = 0.5`}</M>{" "}
@@ -577,6 +610,11 @@ torch.allclose(h, h_T[0]) and torch.allclose(c, c_T[0])   # True
               { line: 11, say: <>An LSTM returns the states and a <strong>tuple</strong> (h_T, c_T). Forgetting the parentheses, <code>states, h_T = lstm(X)</code>, gives you the tuple in <code>h_T</code>.</>, vars: [["states", "(N, T, H)"], ["h_T, c_T", "(1, N, H) each"]] },
             ]}
           />
+          <p>
+            To count parameters, count the affine maps. Each one needs the same numbers as a whole vanilla RNN: an H × D matrix, an
+            H × H matrix and PyTorch's two biases of length H. The LSTM has four maps (three gates and the candidate), the GRU three
+            (two gates and the candidate).
+          </p>
           <Steps
             title="Parameter counts, D = 4, H = 16"
             steps={[

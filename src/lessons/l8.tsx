@@ -133,7 +133,7 @@ export const lecture8: Lecture = {
           <Steps
             title="For a fixed a, minimize L over w and b"
             steps={[
-              { title: "Expand L", body: <MB>{t`L = \tfrac12\|\mathbf w\|^2 - \mathbf w^\top\textstyle\sum_na_ny_n\boldsymbol\phi(\mathbf x_n) - b\sum_na_ny_n + \sum_na_n`}</MB> },
+              { title: "Expand L", body: <><p>Multiply out each bracket, <M>{t`-a_n[y_n(\mathbf w^\top\boldsymbol\phi(\mathbf x_n) + b) - 1]`}</M>. It gives three pieces: one with w, one with b, and <M>{t`+a_n`}</M>. Sum each piece over n:</p><MB>{t`L = \tfrac12\|\mathbf w\|^2 - \mathbf w^\top\textstyle\sum_na_ny_n\boldsymbol\phi(\mathbf x_n) - b\sum_na_ny_n + \sum_na_n`}</MB></> },
               { title: "Gradient in w is zero", body: <MB>{t`\nabla_{\mathbf w}L = \mathbf w - \sum_na_ny_n\boldsymbol\phi(\mathbf x_n) = \mathbf 0\ \Rightarrow\ \mathbf w^\star(\mathbf a) = \sum_na_ny_n\boldsymbol\phi(\mathbf x_n)`}</MB> },
               { title: "Derivative in b is zero", body: <><MB>{t`\frac{\partial L}{\partial b} = -\sum_na_ny_n = 0\ \Rightarrow\ \sum_na_ny_n = 0`}</MB><p>This has no b in it: it constrains a, it doesn't give b. (b comes later from a support vector: <M>{t`b = y_n - \mathbf w^\top\boldsymbol\phi(\mathbf x_n)`}</M>.)</p></> },
             ]}
@@ -144,7 +144,7 @@ export const lecture8: Lecture = {
             steps={[
               { title: "The middle term is w⊤w, the b term vanishes", body: <MB>{t`L = \tfrac12\mathbf w^\top\mathbf w - \mathbf w^\top\underbrace{\textstyle\sum_na_ny_n\boldsymbol\phi(\mathbf x_n)}_{=\ \mathbf w} - b\underbrace{\textstyle\sum_na_ny_n}_{=\ 0} + \sum_na_n`}</MB> },
               { title: "Collect", body: <MB>{t`L = \tfrac12\mathbf w^\top\mathbf w - \mathbf w^\top\mathbf w + \textstyle\sum_na_n = \sum_na_n - \tfrac12\mathbf w^\top\mathbf w`}</MB> },
-              { title: "Insert w", body: <MB>{t`L = \sum_na_n - \tfrac12\Big(\sum_na_ny_n\boldsymbol\phi(\mathbf x_n)\Big)^{\!\top}\Big(\sum_{n'}a_{n'}y_{n'}\boldsymbol\phi(\mathbf x_{n'})\Big)`}</MB> },
+              { title: "Insert w", body: <><p>The two copies of the sum need two different counters, n and n′:</p><MB>{t`L = \sum_na_n - \tfrac12\Big(\sum_na_ny_n\boldsymbol\phi(\mathbf x_n)\Big)^{\!\top}\Big(\sum_{n'}a_{n'}y_{n'}\boldsymbol\phi(\mathbf x_{n'})\Big)`}</MB></> },
               { title: "Multiply out", body: <MB>{t`L = \sum_na_n - \tfrac12\sum_n\sum_{n'}a_na_{n'}y_ny_{n'}\,\underbrace{\boldsymbol\phi(\mathbf x_n)^\top\boldsymbol\phi(\mathbf x_{n'})}_{k(\mathbf x_n,\ \mathbf x_{n'})}`}</MB> },
               { title: "Read it", body: <p>The features only appear through <strong>dot products</strong> of pairs of training points. That dot product gets a name: the <strong>kernel function</strong> <M>{t`k(\mathbf x, \mathbf x') = \boldsymbol\phi(\mathbf x)^\top\boldsymbol\phi(\mathbf x')`}</M>.</p> },
             ]}
@@ -171,6 +171,19 @@ export const lecture8: Lecture = {
             It is a quadratic program in a: the outcome is the dual variables <M>{t`\mathbf a = (a_1,\dots,a_N)`}</M> instead of w and b.
             Typically only a few <M>{t`a_n`}</M> are positive: those points are the support vectors, and w and b depend on them alone.
           </p>
+          <H>The dual by hand</H>
+          <p>Lecture 7's two points again, so we know what should come out: w = 1/3 and b = −5/3.</p>
+          <Steps
+            title="x₁ = 2 with y₁ = −1, x₂ = 8 with y₂ = +1, no lifting, so k(x, x′) = x·x′"
+            steps={[
+              { title: "The constraint", body: <p><M>{t`\sum_na_ny_n = -a_1 + a_2 = 0`}</M>, so both multipliers are equal. Call them a.</p> },
+              { title: "The kernel values", body: <MB>{t`k(2,2) = 4,\qquad k(2,8) = k(8,2) = 16,\qquad k(8,8) = 64`}</MB> },
+              { title: "The double sum has four terms", body: <><p>Same-class pairs get +, opposite-class pairs get −:</p><MB>{t`a^2\,(4 - 16 - 16 + 64) = 36a^2`}</MB></> },
+              { title: "The dual objective", body: <MB>{t`(a + a) - \tfrac12\cdot36a^2 = 2a - 18a^2`}</MB> },
+              { title: "Maximize", body: <MB>{t`2 - 36a = 0\ \Rightarrow\ a = \tfrac1{18}\ (\ge0\ \checkmark)`}</MB> },
+              { title: "Recover w and b", body: <MB>{t`w = \sum_na_ny_nx_n = \tfrac1{18}(8 - 2) = \tfrac13,\qquad b = y_2 - wx_2 = 1 - \tfrac83 = -\tfrac53\ \checkmark`}</MB> },
+            ]}
+          />
           <H>Primal or dual?</H>
           <p>
             Both give the same SVM, so pick the one with fewer unknowns. The primal has one unknown per feature (M + 1 of them), the
@@ -250,7 +263,13 @@ export const lecture8: Lecture = {
               [t`\binom{D+d}{d}`, "number of monomials of degree ≤ d in D variables (including the constant 1)"],
             ]}
           />
+          <p>
+            <M>{t`\binom{n}{d}`}</M> ("n choose d") is the number of ways to pick d things out of n. For d = 2 it is n(n − 1)/2. A{" "}
+            <strong>monomial</strong> is a product of inputs, such as x₁, x₁x₂ or x₁². You can always check the formula by listing: for
+            d = 2 there is 1 constant, D single inputs, D squares and D(D − 1)/2 products of two different inputs.
+          </p>
           <Steps
+            problem
             title="Exam practice (3 points): (x⊤x′ + 1)² on x ∈ ℝ³. Smallest M?"
             steps={[
               { title: "Formula", body: <MB>{t`M = \binom{3 + 2}{2} = \binom52 = \frac{5\cdot4}{2} = 10`}</MB> },
@@ -266,7 +285,9 @@ export const lecture8: Lecture = {
           <MB>{t`\mathbf K = \boldsymbol\Phi\boldsymbol\Phi^\top\in\mathbb R^{N\times N},\qquad K_{nn'} = k(\mathbf x_n, \mathbf x_{n'})`}</MB>
           <p>
             With the trick we fill K directly and never touch Φ. K is <strong>symmetric</strong> and <strong>positive semi-definite</strong>:
-            for every <M>{t`\mathbf v`}</M>, <M>{t`\mathbf v^\top\mathbf K\mathbf v = \mathbf v^\top\boldsymbol\Phi\boldsymbol\Phi^\top\mathbf v = \|\boldsymbol\Phi^\top\mathbf v\|^2\ge0`}</M>.
+            for every vector <M>{t`\mathbf v`}</M>, <M>{t`\mathbf v^\top\mathbf K\mathbf v\ge0`}</M>. The reason:{" "}
+            <M>{t`\mathbf v^\top\boldsymbol\Phi\boldsymbol\Phi^\top\mathbf v`}</M> is the vector <M>{t`\boldsymbol\Phi^\top\mathbf v`}</M>{" "}
+            times itself, <M>{t`\|\boldsymbol\Phi^\top\mathbf v\|^2`}</M>, and a squared length is never negative.
             Its size is N × N whatever M is (ellipses: 200 × 200).
           </p>
           <PyCell
@@ -298,6 +319,11 @@ print(np.linalg.eigvalsh(K) >= -1e-9)         # all eigenvalues >= 0: PSD
           </p>
           <H>The vectorized dual, as solvers want it</H>
           <MB>{t`\max_{\mathbf a}\ \mathbf 1^\top\mathbf a - \tfrac12\mathbf a^\top\mathbf H\mathbf a\quad\text{s.t.}\quad\mathbf a\ge\mathbf 0,\ \mathbf y^\top\mathbf a = 0,\qquad\mathbf H = (\mathbf y\mathbf y^\top)\odot\mathbf K`}</MB>
+          <p>
+            This is the same dual as before, written with matrices. <M>{t`\mathbf 1^\top\mathbf a`}</M> is the sum of the multipliers.
+            Entry (n, n′) of H is <M>{t`y_ny_{n'}k(\mathbf x_n,\mathbf x_{n'})`}</M>, so <M>{t`\mathbf a^\top\mathbf H\mathbf a`}</M> is
+            the double sum.
+          </p>
           <p>
             In CVXOPT's standard form (a minimization): <code>P = np.outer(y, y) * K</code>, <code>q = -np.ones(N)</code>,{" "}
             <code>G = -np.identity(N)</code> and <code>h = np.zeros(N)</code> encode <M>{t`-\mathbf a\le\mathbf 0`}</M>, and{" "}
@@ -411,9 +437,18 @@ print("linear SVM accuracy:", round(SVC(kernel="linear", C=1).fit(X, y).score(X,
           <p className="muted">
             Expected: b ≈ −1.667, z(1.5) ≈ −0.167, z(2.5) ≈ 2.5 (by hand and from sklearn: the same numbers), and the linear SVM only
             reaches 0.571. The support vectors are among x = ±1, ±2; different scikit-learn versions list three or four of them with
-            different multipliers, because here several sets of a's give the same w. z(x) and the boundary don't change: in φ-space
-            z = (2/3)x² − 5/3, so the boundary is x² = 2.5, x = ±1.58.
+            different multipliers, because here several sets of a's give the same w. z(x) and the boundary don't change.
           </p>
+          <Steps
+            title="The same answer without a computer"
+            steps={[
+              { title: "Use the symmetry", body: <p>The data is the same on the left and on the right, so z(x) has no x term: <M>{t`z(x) = \alpha x^2 + \beta`}</M>.</p> },
+              { title: "The support vectors sit on the margin lines", body: <MB>{t`z(\pm1) = \alpha + \beta = -1,\qquad z(\pm2) = 4\alpha + \beta = +1`}</MB> },
+              { title: "Subtract", body: <MB>{t`3\alpha = 2\ \Rightarrow\ \alpha = \tfrac23,\quad \beta = -1 - \tfrac23 = -\tfrac53`}</MB> },
+              { title: "Boundary", body: <MB>{t`\tfrac23x^2 - \tfrac53 = 0\ \Rightarrow\ x^2 = 2.5\ \Rightarrow\ x\approx\pm1.58`}</MB> },
+              { title: "Predict", body: <p><M>{t`z(1.5) = \tfrac23\cdot2.25 - \tfrac53 = 1.5 - 1.667 = -0.167`}</M>: class −1. The same number as in the code.</p> },
+            ]}
+          />
           <Think q="A trained kernel SVM has 30 support vectors out of 1,000 training points. How many kernel evaluations does one prediction need?">
             30: one per support vector. The other 970 have <M>{t`a_n = 0`}</M> and are not even stored by scikit-learn.
           </Think>
@@ -469,11 +504,20 @@ print("linear SVM accuracy:", round(SVC(kernel="linear", C=1).fit(X, y).score(X,
           <p>
             <strong>The Gaussian (RBF) kernel</strong>, <M>{t`k(\mathbf x, \mathbf x') = \exp(-\gamma\|\mathbf x - \mathbf x'\|^2)`}</M>.
             Read it as a <strong>similarity</strong>: 1 when the two points coincide, falling toward 0 as they move apart. With γ = 1,
-            distance 1 gives e⁻¹ = 0.368 and distance 2 gives e⁻⁴ = 0.018. Its hidden feature space is infinite-dimensional (in 1-D,
-            one feature per power xᵐ), something only the dual with a kernel can handle. The prediction{" "}
+            distance 1 gives e⁻¹ = 0.368 and distance 2 gives e⁻⁴ = 0.018. Its hidden feature space is infinite-dimensional (shown
+            below), something only the dual with a kernel can handle. The prediction{" "}
             <M>{t`z(\mathbf x) = \sum_n a_ny_n\,k(\mathbf x_n, \mathbf x) + b`}</M> becomes a sum of Gaussian bumps, one per support
             vector, positive for class +1 and negative for class −1. The boundary is where the bumps cancel.
           </p>
+          <Steps
+            title="Why the RBF kernel hides infinitely many features (one input, D = 1)"
+            steps={[
+              { title: "Multiply out the square", body: <MB>{t`(x - x')^2 = x^2 - 2xx' + x'^2`}</MB> },
+              { title: "Split the exponential into three factors", body: <MB>{t`e^{-\gamma(x-x')^2} = e^{-\gamma x^2}\cdot e^{-\gamma x'^2}\cdot e^{2\gamma xx'}`}</MB> },
+              { title: "Write the last factor as a sum of powers", body: <><p>For any number u, <M>{t`e^u = 1 + u + \frac{u^2}{2!} + \frac{u^3}{3!} + \dots`}</M>. With <M>{t`u = 2\gamma xx'`}</M>, term m contains <M>{t`x^m\cdot x'^m`}</M>.</p></> },
+              { title: "Read it", body: <p>Every term is a function of x times the same function of x′: one feature per power <M>{t`x^m`}</M>. The sum never ends, so there are infinitely many features.</p> },
+            ]}
+          />
           <RBFWidget />
           <H>What γ does</H>
           <p>

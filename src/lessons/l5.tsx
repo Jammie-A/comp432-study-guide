@@ -36,6 +36,11 @@ export const lecture5: Lecture = {
             ]}
           />
           <MB>{t`\frac{\partial J}{\partial w_1} = \frac{dJ}{dh_L}\cdot \underbrace{w_L\sigma'(z_L)}_{\text{layer }L}\cdots\underbrace{w_2\sigma'(z_2)}_{\text{layer }2}\cdot\sigma'(z_1)\,x`}</MB>
+          <p>
+            Read the product from the left: start at the loss, and for every layer on the way back multiply by two numbers. The
+            slope of the sigmoid, <M>{t`\sigma'(z_k)`}</M>, takes us through the activation, and the weight <M>{t`w_k`}</M> takes us
+            through the affine map.
+          </p>
           <Steps
             title="The slide's numbers: 4 sigmoid layers, x = ½, y = 1, biases −w/2"
             steps={[
@@ -107,6 +112,10 @@ print(clip(np.array([0.3, 0.4]), 2.5))   # short enough → unchanged
           </p>
           <MB>{t`\mathrm{LeakyReLU}(z) = \begin{cases} z & z > 0\\ \alpha z & z\le 0\end{cases},\quad \alpha\approx 0.01\text{–}0.1,\qquad f'(z) = 1 \text{ or } \alpha`}</MB>
           <p>ReLU can vanish only on one side (z &lt; 0); leaky ReLU never gives exactly 0.</p>
+          <p>
+            Compare ten active layers: sigmoid multiplies the gradient by at most <M>{t`0.25^{10} \approx 10^{-6}`}</M>, ReLU by{" "}
+            <M>{t`1^{10} = 1`}</M>.
+          </p>
           <H>Remedy 2: gradient shortcuts</H>
           <Formula
             plain="A skip connection adds a block's input to its output. In the backward pass the gradient then has a direct path through the addition, besides the path through the block, so it can't vanish completely."
@@ -114,6 +123,14 @@ print(clip(np.array([0.3, 0.4]), 2.5))   # short enough → unchanged
             symbols={[
               ["+", <>a <strong>sum node</strong> copies its incoming gradient to <em>both</em> of its inputs</>],
               [t`\nabla_{\mathbf s}J`, "arrives at h⁽¹⁾ directly, without being multiplied by f⁽²⁾'s Jacobian"],
+            ]}
+          />
+          <Steps
+            title="Where the extra 1 comes from (one unit)"
+            steps={[
+              { title: "With a shortcut, the output is input + layer", body: <MB>{t`s = h + f(h)`}</MB> },
+              { title: "Differentiate with respect to h", body: <><MB>{t`\frac{ds}{dh} = 1 + f'(h)`}</MB><p>The derivative of h with respect to itself is 1.</p></> },
+              { title: "Numbers: the layer's own factor is 0.1", body: <p>Without the shortcut, ten layers give 0.1¹⁰ = 0.0000000001. With it, each factor is 1.1, and ten layers give 1.1¹⁰ ≈ 2.6. The gradient survives.</p> },
             ]}
           />
           <Callout kind="intuition">
@@ -198,6 +215,16 @@ print(f"with shortcuts: first/last gradient ratio = {residual:.2f}")
               [t`\mu_{\mathcal B}, \sigma_{\mathcal B}`, "one entry PER UNIT, averaged over the samples of the minibatch (the batch axis)"],
               [t`\epsilon`, "small constant to avoid dividing by zero"],
               [t`\gamma_d, \beta_d`, "learnable scale and shift per unit, start at γ = 1, β = 0 (identity)"],
+            ]}
+          />
+          <Steps
+            title="Batch norm by hand: one unit, a minibatch of 4 samples"
+            steps={[
+              { title: "The unit's values for the 4 samples", body: <MB>{t`z = (0.2,\ -0.4,\ 0.6,\ -0.4)`}</MB> },
+              { title: "Mean over the minibatch", body: <MB>{t`\mu_{\mathcal B} = \frac{0.2 - 0.4 + 0.6 - 0.4}{4} = 0`}</MB> },
+              { title: "Variance: the average squared distance to the mean", body: <MB>{t`\sigma^2_{\mathcal B} = \frac{0.04 + 0.16 + 0.36 + 0.16}{4} = 0.18,\qquad \sigma_{\mathcal B} \approx 0.42`}</MB> },
+              { title: "Subtract the mean, divide by the standard deviation", body: <MB>{t`\hat z \approx (0.47,\ -0.94,\ 1.41,\ -0.94)`}</MB> },
+              { title: "Scale and shift", body: <p>Multiply by γ and add β. At the start γ = 1 and β = 0, so nothing changes yet. Both are learned during training.</p> },
             ]}
           />
           <p>
@@ -308,6 +335,14 @@ print(((Z - mu) / sigma).round(2))
           />
           <p>Slide example, p = 0.5:</p>
           <MB>{t`(0,1,0,1)\odot(0.5,0.2,0.0,1.4)/0.5 = (0,\ 0.4,\ 0,\ 2.8)`}</MB>
+          <Steps
+            title="Why divide by 1 − p?"
+            steps={[
+              { title: "A unit has the value h. Two things can happen", body: <p>With probability p it is dropped and becomes 0. With probability 1 − p it is kept and becomes h / (1 − p).</p> },
+              { title: "Average value = probability × value, added up", body: <MB>{t`p\cdot0 + (1-p)\cdot\frac{h}{1-p} = h`}</MB> },
+              { title: "So on average nothing changes", body: <p>The next layer sees the same average input in training and at test time, when all units are active. That's why nothing needs to be rescaled at test time.</p> },
+            ]}
+          />
           <DropoutWidget />
           <Table
             head={["", "Ensemble", "Dropout"]}
@@ -415,7 +450,8 @@ print("label smoothing:", (1 - eps) * y + eps / K)
           <p>
             Downsamples without a kernel: summarize each window by its <strong>max</strong> (max pooling) or <strong>average</strong>.
             No parameters (window size and stride are hyperparameters). Keeps the strongest response, so small shifts of the input
-            change the output little. Slide: max pooling (size 2, stride 2) on the padded input above gives (3, 5, 0, 4, 0).
+            change the output little. Slide: max pooling (size 2, stride 2) cuts the padded input above into the pairs
+            (0, 3), (5, 2), (−1, 0), (4, −2), (−3, 0) and keeps the larger number of each: (3, 5, 0, 4, 0).
           </p>
           <H>Channels</H>
           <p>

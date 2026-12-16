@@ -124,6 +124,11 @@ def hire(gpa, toefl):
               [t`I_{\text{Gini}} = 0.5`, "two classes, 50/50 (the maximum for K = 2; with K classes the maximum is 1 − 1/K)"],
             ]}
           />
+          <p>
+            Why the two descriptions agree: both draws give class k with probability <M>{t`P(y=k)\cdot P(y=k)`}</M>. Add this over the
+            classes and you have the probability that the two classes are the <em>same</em>. One minus that is the probability that
+            they <em>differ</em>.
+          </p>
           <Steps
             title="A node with 3 points of class 0 and 1 of class 1"
             steps={[
@@ -151,6 +156,7 @@ def hire(gpa, toefl):
             ]}
           />
           <Steps
+            problem
             title="Exam practice (2 points): a node with 5 + 5 points. Split 1 → (1, 0) and (4, 5); Split 2 → (4, 1) and (1, 4)"
             steps={[
               { title: "Split 1", body: <><MB>{t`I_L = 0,\quad I_R = 1 - (\tfrac49)^2 - (\tfrac59)^2 = \tfrac{40}{81}\approx0.49`}</MB><MB>{t`I = \tfrac{1}{10}\cdot0 + \tfrac{9}{10}\cdot0.49\approx0.44`}</MB></> },
@@ -240,6 +246,10 @@ def hire(gpa, toefl):
               ["x₂ ≤ 70", "0.375", "0", "0.30"],
             ]}
           />
+          <p className="muted">
+            The TOEFL rows work like the GPA rows. Example, x₂ ≤ 70: four applicants go left, with labels {"{0, 0, 0, 1}"}, so{" "}
+            <M>{t`I_L = 1 - (\tfrac34)^2 - (\tfrac14)^2 = 0.375`}</M>. One goes right (pure). <M>{t`I = \tfrac45\cdot0.375 + \tfrac15\cdot0 = 0.30`}</M>.
+          </p>
           <Steps
             title="Root, then the second level"
             steps={[
@@ -316,8 +326,9 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             title="Score the first candidate, dosage ≤ 5"
             steps={[
               { title: "Left child {0}", body: <p><M>{t`\bar y = 0`}</M>, <M>{t`I_L = 0`}</M>.</p> },
-              { title: "Right child {0, 30, 100, 100, 50, 0, 0}", body: <MB>{t`\bar y = \frac{280}{7} = 40,\qquad I_R = \frac{(0-40)^2 + (30-40)^2 + \dots + (0-40)^2}{7} = \frac{12200}{7}\approx1743`}</MB> },
+              { title: "Right child {0, 30, 100, 100, 50, 0, 0}", body: <><MB>{t`\bar y = \frac{280}{7} = 40,\qquad I_R = \frac{(0-40)^2 + (30-40)^2 + \dots + (0-40)^2}{7}`}</MB><MB>{t`= \frac{1600 + 100 + 3600 + 3600 + 100 + 1600 + 1600}{7} = \frac{12200}{7}\approx1743`}</MB></> },
               { title: "Weighted", body: <MB>{t`I = \tfrac18\cdot0 + \tfrac78\cdot1743\approx1525`}</MB> },
+              { title: "Shortcut", body: <p>The 7 cancels: <M>{t`\tfrac78\cdot\tfrac{12200}{7} = \tfrac{12200}{8} = 1525`}</M>. So you can add up all the squared deviations, left and right, and divide once by N.</p> },
             ]}
           />
           <Table
@@ -337,6 +348,7 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
           </p>
           <p>This recipe, for both kinds of trees, is called <strong>CART</strong> (Classification And Regression Trees).</p>
           <Steps
+            problem
             title="Exam practice (3 points): six points (1, 2), (2, 6), (3, 4), (5, 18), (6, 22), (8, 14); a max_depth=1 regression tree. The label at x = 2 is raised from 6 to 8. Where does the prediction change?"
             steps={[
               { title: "Where does the split go?", body: <p>The obvious gap is between x = 3 and x = 5: left {"{2, 6, 4}"} (mean 4), right {"{18, 22, 14}"} (mean 18). Any other split mixes a low label with high ones and has a much larger MSE. Threshold halfway: x ≤ 4.</p> },
@@ -389,7 +401,9 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
           </p>
           <Callout kind="note">
             Why not just subsample fewer than N points? That shrinks each tree's training set. A bootstrap sample has N points but
-            leaves out about 37% of the distinct rows (a given row is missed with probability <M>{t`(1 - 1/N)^N\approx e^{-1}`}</M>).
+            leaves out about 37% of the distinct rows. One draw misses a given row with probability 1 − 1/N. All N draws are
+            independent, so together they miss it with probability <M>{t`(1 - 1/N)^N`}</M>, which approaches{" "}
+            <M>{t`e^{-1}\approx0.37`}</M> as N grows.
           </Callout>
           <Formula
             title="Random forest"
@@ -471,6 +485,7 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
             RBF SVM and neural networks, in contrast, depend on feature scales.)
           </Callout>
           <Steps
+            problem
             title="Exam practice (2 points): trees = [tree_1, tree_1, tree_2], majority vote; tree_1 is right on 60% of the test set, tree_2 on 80%. Accuracy of the vote?"
             steps={[
               { title: "Look at the votes", body: <p>tree_1 votes twice. Two of three votes always agree with tree_1, so the majority is always tree_1's prediction.</p> },
@@ -577,6 +592,14 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
             Some texts use <M>{t`\alpha_r = \tfrac12\ln\tfrac{1-\epsilon_r}{\epsilon_r}`}</M>: every α is halved, so the sign of the sum,
             and every prediction, stays the same.
           </p>
+          <Think q="Optional: where does ln((1 − ε)/ε) come from?">
+            Give the model a vote β. The exponential loss charges <M>{t`e^{-\beta}`}</M> for a correct point and <M>{t`e^{\beta}`}</M>{" "}
+            for a mistake. The correct points weigh 1 − ε in total and the mistakes ε, so the loss is{" "}
+            <M>{t`(1-\epsilon)e^{-\beta} + \epsilon e^{\beta}`}</M>. Set its derivative to zero:{" "}
+            <M>{t`\epsilon e^{\beta} = (1-\epsilon)e^{-\beta}`}</M>. Multiply by <M>{t`e^{\beta}`}</M> and divide by ε:{" "}
+            <M>{t`e^{2\beta} = \frac{1-\epsilon}{\epsilon}`}</M>, so <M>{t`\beta = \tfrac12\ln\frac{1-\epsilon}{\epsilon}`}</M>. The
+            lecture drops the ½, which changes no prediction.
+          </Think>
           <H>Training a weak learner on weighted data</H>
           <p>
             With sample weights, every count becomes a sum of weights: class fractions use <M>{t`\sum_{n: y_n = k}w_n/\sum_nw_n`}</M>,
@@ -593,8 +616,8 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
             steps={[
               { title: "Round 1: score the splits", body: <><p>x ≤ 1.5: left {"{1}"} pure (W = ¼), right {"{2, 3, 4}"} with labels (+, −, +), shares ⅓/⅔: <M>{t`I_R = 1 - \tfrac19 - \tfrac49 = \tfrac49`}</M>, <M>{t`I = \tfrac34\cdot\tfrac49 = \tfrac13`}</M>.</p><p>x ≤ 2.5: 0.50; x ≤ 3.5: 0.33 (tie: take the first). h₁: x ≤ 1.5 → −1, else +1.</p></> },
               { title: "Round 1: error, say, weights", body: <><p>h₁ misses point 3: <M>{t`\epsilon_1 = \tfrac14`}</M>, <M>{t`\alpha_1 = \ln\tfrac{3/4}{1/4} = \ln3\approx1.10`}</M>.</p><MB>{t`\hat{\mathbf w} = (\tfrac14, \tfrac14, \tfrac34, \tfrac14),\ \text{sum } \tfrac32\ \Rightarrow\ \mathbf w = (\tfrac16, \tfrac16, \tfrac12, \tfrac16)`}</MB></> },
-              { title: "Round 2", body: <><p>Weighted scores: x ≤ 1.5: 0.40, x ≤ 2.5: 0.42, <b>x ≤ 3.5: 0.27</b>. h₂: x ≤ 3.5 → −1, else +1. It misses point 2: <M>{t`\epsilon_2 = \tfrac16`}</M>, <M>{t`\alpha_2 = \ln5\approx1.61`}</M>.</p><MB>{t`\hat{\mathbf w} = (\tfrac16, \tfrac56, \tfrac12, \tfrac16),\ \text{sum } \tfrac53\ \Rightarrow\ \mathbf w = (\tfrac1{10}, \tfrac12, \tfrac3{10}, \tfrac1{10})`}</MB></> },
-              { title: "Round 3", body: <p>Scores: 0.40, <b>0.32</b>, 0.44. h₃: x ≤ 2.5 → <strong>+1</strong>, else −1 (the heavy point 2 decides the left leaf). It misses points 1 and 4: <M>{t`\epsilon_3 = \tfrac1{10} + \tfrac1{10} = \tfrac15`}</M>, <M>{t`\alpha_3 = \ln4\approx1.39`}</M>.</p> },
+              { title: "Round 2", body: <><p>Score x ≤ 3.5 with the new weights. Left, {"{1, 2, 3}"}: class −1 weighs <M>{t`\tfrac16 + \tfrac12 = \tfrac46`}</M>, class +1 weighs <M>{t`\tfrac16`}</M>, total <M>{t`W_L = \tfrac56`}</M>. The shares are 4/5 and 1/5, so <M>{t`I_L = 1 - 0.64 - 0.04 = 0.32`}</M>. The right side, {"{4}"}, is pure. <M>{t`I = \tfrac56\cdot0.32\approx0.27`}</M>.</p><p>The same way: x ≤ 1.5 gives 0.40, x ≤ 2.5 gives 0.42. The lowest is <b>x ≤ 3.5</b>. h₂: x ≤ 3.5 → −1, else +1. It misses point 2: <M>{t`\epsilon_2 = \tfrac16`}</M>, <M>{t`\alpha_2 = \ln5\approx1.61`}</M>.</p><MB>{t`\hat{\mathbf w} = (\tfrac16, \tfrac56, \tfrac12, \tfrac16),\ \text{sum } \tfrac53\ \Rightarrow\ \mathbf w = (\tfrac1{10}, \tfrac12, \tfrac3{10}, \tfrac1{10})`}</MB></> },
+              { title: "Round 3", body: <p>Scores for x ≤ 1.5, 2.5, 3.5: 0.40, <b>0.32</b>, 0.44. h₃: x ≤ 2.5 → <strong>+1</strong>, else −1 (the heavy point 2 decides the left leaf). It misses points 1 and 4: <M>{t`\epsilon_3 = \tfrac1{10} + \tfrac1{10} = \tfrac15`}</M>, <M>{t`\alpha_3 = \ln4\approx1.39`}</M>.</p> },
               { title: "Combine", body: <><MB>{t`\hat y(x) = \operatorname{sign}\big(\ln3\cdot h_1(x) + \ln5\cdot h_2(x) + \ln4\cdot h_3(x)\big)`}</MB><p>x = 1: <M>{t`-\ln3 - \ln5 + \ln4 = \ln\tfrac4{15} < 0`}</M> → −1 ✓. x = 2: <M>{t`\ln3 - \ln5 + \ln4 = \ln\tfrac{12}5 > 0`}</M> → +1 ✓. x = 3: <M>{t`\ln\tfrac3{20} < 0`}</M> → −1 ✓. x = 4: <M>{t`\ln\tfrac{15}4 > 0`}</M> → +1 ✓.</p></> },
               { title: "Read it", body: <p>No single stump gets all four points right; together they do. Each round latched onto a different part of the data.</p> },
             ]}
@@ -624,6 +647,7 @@ print("predictions:", [1 if s > 0 else -1 for s in total], " labels:", y)
           />
           <H>Exam practice: the reset to chance, in general</H>
           <Steps
+            problem
             title="Exam practice (4 points): model r has weighted error ε_r = 0.1. Its weighted error on the updated, normalized weights?"
             steps={[
               { title: "Before normalizing", body: <p>The mistakes' total weight ε is multiplied by <M>{t`\tfrac{1-\epsilon}{\epsilon}`}</M>: <M>{t`\epsilon\cdot\tfrac{1-\epsilon}{\epsilon} = 1 - \epsilon`}</M>. The correct points keep their total <M>{t`1 - \epsilon`}</M>.</p> },
