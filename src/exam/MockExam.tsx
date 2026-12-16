@@ -40,20 +40,20 @@ const figures: Record<FigureId, () => ReactNode> = {
 
 type Mode = "full" | "quick" | "samples" | "deep" | "new" | "midterm";
 const modeName: Record<Mode, string> = {
-  full: "Full mock exam (lectures 1–10)",
+  full: "Full mock exam (lectures 1–11)",
   quick: "Quick practice",
   samples: "The handout examples",
   deep: "Deep-understanding practice",
-  new: "Lectures 6–10 only",
+  new: "Lectures 6–11 only",
   midterm: "Mock midterm (lectures 1–5)",
 };
 
 // Questions per lecture. The midterm had 31 questions on lectures 1–5 plus 2 bonus; the full mock keeps
-// that size and spreads it over all ten lectures (the final's exact split isn't published).
+// that size and spreads it over all eleven lectures (the final's exact split isn't published).
 const PLANS: Record<"full" | "quick" | "new" | "midterm", Record<number, number>> = {
-  full: { 1: 2, 2: 3, 3: 3, 4: 3, 5: 4, 6: 3, 7: 3, 8: 3, 9: 4, 10: 3 },
-  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2, 10: 2 },
-  new: { 6: 4, 7: 4, 8: 4, 9: 4, 10: 4 },
+  full: { 1: 2, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 2, 9: 3, 10: 3, 11: 3 },
+  quick: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 2 },
+  new: { 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4 },
   midterm: { 1: 4, 2: 7, 3: 7, 4: 6, 5: 7 },
 };
 // Real exam: 90 points of work in a 120-minute slot.
@@ -225,12 +225,13 @@ export function MockExam() {
       <div className="callout exam">
         <div className="callout-label">The exam format (the midterm's, from the Lecture 5 handout)</div>
         <ul className="tight">
-          <li>The midterm had 31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5. Check the final's
-            date, coverage and formula sheet in its own announcement; this mock assumes the same format.</li>
+          <li>The midterm had 31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5. The
+            final: <strong>Friday 18 December, 19:00–21:00</strong>, on all lectures, labs and assignments, with bonus questions (up to 4
+            points) on lectures 1–5. This mock assumes the midterm's question count and penalty.</li>
           <li>Each question: text, a figure or code, <strong>five options, exactly one correct</strong>. No proofs, no code writing.</li>
           <li>Closed book, <strong>no calculator</strong>. A point is about a minute of work: 90 minutes of work in a 120-minute slot.</li>
           <li>Wrong answer: −¼ of the question's points. Blank: 0 (bonus included).</li>
-          <li>Formula sheet in the booklet: Lecture 3's summary table, gradient descent, SGD, momentum.</li>
+          <li>The midterm's formula sheet (the final's is announced for Moodle): Lecture 3's summary table, gradient descent, SGD, momentum.</li>
           <li>Only the scantron sheet is graded: bubble as you go, and skip the row when you skip a question.</li>
         </ul>
       </div>
@@ -244,11 +245,11 @@ export function MockExam() {
       <div className="exam-modes">
         <button onClick={() => start("full")}>
           <b>Full mock exam</b>
-          <span>31 questions on lectures 1–10 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
+          <span>31 questions on lectures 1–11 + 2 bonus, timed like the midterm (≈ 1.5–2 h)</span>
         </button>
         <button onClick={() => start("new")}>
-          <b>Lectures 6–10 only</b>
-          <span>20 questions on RNNs, SVMs, kernels, trees, K-means and Gaussians, ≈ 1 h</span>
+          <b>Lectures 6–11 only</b>
+          <span>20 questions on RNNs, SVMs, kernels, trees, K-means, Gaussians and mixtures, ≈ 1 h</span>
         </button>
         <button onClick={() => start("quick")}>
           <b>Quick practice</b>

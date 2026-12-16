@@ -161,17 +161,17 @@ function Home({ done }: { done: Set<string> }) {
         <ul className="tight">
           <li><strong>New:</strong> Lecture 6 (recurrent networks), Lecture 7 (support vector machines, Lagrange and KKT) and Lecture 8
             (kernels), Lecture 9 (decision trees, random forests, AdaBoost), Lecture 10 (K-means, density estimation, fitting a
-            Gaussian, bias and variance of estimators), plus Labs 6–8 (hyperparameter search, vanishing gradients,
+            Gaussian, bias and variance of estimators), Lecture 11 (Gaussian mixtures and EM, Bayesian estimation, Parzen windows), plus Labs 6–8 (hyperparameter search, vanishing gradients,
             GPUs, RNN code, SVM code).</li>
-          <li>The midterm format: multiple choice with <strong>five options, one correct</strong>, no calculator, −¼ for a wrong answer.
-            The mock exam assumes the final works the same way; check the final's own announcement for its date, coverage and formula
-            sheet.</li>
+          <li><strong>The final: Friday 18 December, 19:00–21:00</strong>, on all lectures, labs and assignments. Closed book, multiple
+            choice, no calculator; the bonus questions are on Lectures 1–5. <a href="#/l11/final">What the last lecture says about it</a>.</li>
+          <li>The mock exam follows the midterm's rules: <strong>five options, one correct</strong>, −¼ for a wrong answer.</li>
           <li>The instructor's advice after the midterm, where code (33%) and math by hand (30%) went worst: <strong>redo the slides'
             hand computations on paper</strong> and <strong>predict what code prints before you run it</strong>.</li>
         </ul>
         <div style={{ marginTop: 6 }}>
           Start with the <a href="#/practice/midterm-review">midterm review</a> (every question type that cost the most points, solved
-          step by step), then practise in the <a href="#/exam">mock exam</a> ("Lectures 6–10 only" or the full exam) and the{" "}
+          step by step), then practise in the <a href="#/exam">mock exam</a> ("Lectures 6–11 only" or the full exam) and the{" "}
           <a href="#/quiz">quiz</a>.
         </div>
       </div>

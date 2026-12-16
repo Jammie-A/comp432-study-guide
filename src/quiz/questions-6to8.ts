@@ -1,4 +1,4 @@
-// Section quizzes for Lectures 6–8, Labs 6–8 and the two new practice sections.
+// Section quizzes for Lectures 6–11, Labs 6–8 and the two new practice sections.
 // Practice questions have five options so the mock exam's deep-understanding mode can use them.
 import { MCQuestion, NumQuestion, Question, QuizKind } from "./types";
 
@@ -334,6 +334,51 @@ print(states.shape, h_T.shape)`),
     num("calc", "An estimator has bias 1 and variance 3. Its mean squared error?", 4, "MSE = bias² + variance = 1 + 3."),
     mc("reason", "With N = 1 sample, the maximum-likelihood variance estimate is…", ["the true variance", "always 0", "infinite", "undefined"], 1,
       "μ̂ = x₁, so (x₁ − μ̂)² = 0. That's the extreme case of the bias (N − 1)/N."),
+  ],
+  // ---------------------------------------------------------------- Lecture 11
+  "l11/gmm": [
+    num("calc", "A GMM has K = 3 components with π₁ = 0.5 and π₂ = 0.2. What is π₃?", 0.3, "The mixing coefficients sum to 1.", undefined, 0.0005),
+    num("calc", "How many free parameters does a GMM with K = 2 components in D = 3 dimensions have?", 19, r`$(K-1) + KD + K\tfrac{D(D+1)}2 = 1 + 6 + 2\cdot6 = 19$.`),
+    num("calc", "π = (0.25, 0.75). At some x the two Gaussians have densities 0.4 and 0.2. What is p(x)?", 0.25, "0.25 · 0.4 + 0.75 · 0.2 = 0.1 + 0.15 = 0.25.", undefined, 0.0005),
+    mc("reason", "Why does maximum likelihood for a GMM have no closed-form solution?", ["the covariances are not invertible", "the log-likelihood has a sum inside the log, so the log no longer cancels the exponentials", "the assignments are discrete", "the samples are not i.i.d."], 1,
+      "For one Gaussian the log meets the exponential directly. Discrete assignments are K-means' problem; a GMM is differentiable."),
+  ],
+  "l11/em": [
+    num("calc", "π = (0.25, 0.75). At xₙ the Gaussians have densities 0.6 and 0.2. What is the responsibility of component 1?", 0.5, "Weighted: 0.15 and 0.15, so 0.15/0.30 = 0.5.", undefined, 0.0005),
+    num("calc", "Component 1's responsibilities for the points 0, 2, 4, 10 are 1, 0.5, 0.5, 0. What is its new mean after the M step?", 1.5, r`$N_1 = 2$; $(1\cdot0 + 0.5\cdot2 + 0.5\cdot4 + 0)/2 = 3/2$.`),
+    num("calc", "Same responsibilities (1, 0.5, 0.5, 0) over N = 4 points. What is the new mixing coefficient π₁?", 0.5, r`$\pi_1 = N_1/N = 2/4$.`),
+    mc("formula", "What does the E step compute?", ["new means and covariances", "for each point, the posterior probability of each component", "the gradient of the log-likelihood", "the nearest centroid of each point"], 1,
+      "The responsibilities, by Bayes' rule with the current parameters. The nearest centroid is K-means' hard version."),
+    mc("reason", "Which is true of EM for a GMM?", ["it needs a small learning rate", "it always finds the global optimum", "no iteration decreases the likelihood, but the result depends on the start", "the mixing coefficients must be renormalized by hand"], 2,
+      "Each step is a formula, and πₖ = Nₖ/N sums to 1 automatically."),
+  ],
+  "l11/gmm-practice": [
+    mc("formula", "When does EM for a GMM turn into K-means?", ["when K = 1", "when all covariances are fixed to σ²I and σ² → 0", "when all weights are equal", "when the covariances are full matrices"], 1,
+      "The responsibilities become 0 or 1: the nearest mean takes everything."),
+    mc("reason", "Two long, thin groups cross like an X. Which method can recover them?", ["K-means with K = 2", "a GMM with K = 2", "both", "neither"], 1,
+      "A GMM learns each group's covariance. K-means can only draw a straight border between two centroids."),
+    mc("code", "score_samples returns ln p(x | y_k). Which quantity do you maximize over the classes?", ["ll", "ll + prior", "ll * prior", "ll + np.log(prior)"], 3, "ln(p(x | y) P(y)) = ln p(x | y) + ln P(y)."),
+    mc("reason", "During EM one component's variance shrinks towards 0 on a single data point, and the log-likelihood keeps rising. What is this?", ["a better fit", "a singularity: the likelihood is unbounded, and the fit is useless", "underfitting", "a sign that K is too small"], 1,
+      "The peak grows like 1/σ while the other component covers the rest. A variance floor or a prior stops it."),
+  ],
+  "l11/bayesian": [
+    num("calc", "Data 4 and 8 from a Gaussian with known variance σ²; the prior on the mean is N(0, σ²), the same variance. What is the posterior mean?", 4, "The prior counts as one extra sample at 0: (0 + 4 + 8)/3 = 4. The MLE is 6."),
+    num("calc", "A Gaussian prior N(θ | 0, σ₀² I) with σ₀² = 0.5 acts like an L2 penalty (λ/2)‖θ‖² with which λ?", 2, r`$\lambda = 1/\sigma_0^2 = 2$.`),
+    num("calc", "The data has known variance 9, and the posterior of the mean has variance 1. What is the variance of the Bayesian prediction for a new x?", 10, "The two uncertainties add: 9 + 1."),
+    mc("reason", "What happens to the posterior as N grows?", ["it moves back to the prior", "it usually narrows around the maximum-likelihood estimate", "it becomes uniform", "it stays the same"], 1, "The data outvotes the prior."),
+    mc("formula", "What does the MAP estimate minimize?", ["J(θ)", "J(θ) − ln p(θ)", "J(θ) + p(θ)", "−ln p(X)"], 1, "The negative log-likelihood plus the penalty from the prior."),
+  ],
+  "l11/parzen": [
+    num("calc", "Box-window estimate with N = 4 points 0, 1, 5, 6 and h = 2. What is p̂(0.5)?", 0.25, r`The window $[-0.5, 1.5]$ contains 0 and 1: $2/(4\cdot2) = 0.25$.`, undefined, 0.0005),
+    num("calc", "A KDE on 4 samples gets a fifth sample far away from the others. By what factor do the old bumps shrink?", 0.8, "Each kernel's weight goes from 1/4 to 1/5: a factor 4/5.", undefined, 0.0005),
+    mc("reason", "You choose h by maximizing the TRAINING log-likelihood. What do you get?", ["the best h", "h as small as possible: one spike per training point", "h as large as possible", "always h = 1"], 1,
+      "Each point sits on top of its own spike, so the training score rises without limit. Use held-out data."),
+    mc("reason", "Which is a disadvantage of Parzen windows compared with a GMM?", ["they assume a family of densities", "evaluating p̂(x) needs all N training points", "they need EM", "they can only model one bump"], 1,
+      "One kernel per training point, at every evaluation."),
+  ],
+  "l11/final": [
+    mc("reason", "What does the no-free-lunch theorem say?", ["every algorithm works equally well on your data set", "averaged over all possible data-generating processes, all classifiers have the same error rate on unseen points", "deep networks are always best", "more data never helps"], 1,
+      "On a specific problem, the algorithm whose assumptions fit does better."),
   ],
   "practice/trees": [
     mc("reason", "A decision tree has 100% training and 70% test accuracy. Which change most likely helps?",

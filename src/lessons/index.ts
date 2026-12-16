@@ -9,7 +9,8 @@ import { lecture7 } from "./l7";
 import { lecture8 } from "./l8";
 import { lecture9 } from "./l9";
 import { lecture10 } from "./l10";
+import { lecture11 } from "./l11";
 import { labs } from "./labs";
 import { practice } from "./practice";
 
-export const lectures = [basics, lecture1, lecture2, lecture3, lecture4, lecture5, lecture6, lecture7, lecture8, lecture9, lecture10, labs, practice];
+export const lectures = [basics, lecture1, lecture2, lecture3, lecture4, lecture5, lecture6, lecture7, lecture8, lecture9, lecture10, lecture11, labs, practice];

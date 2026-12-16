@@ -30,7 +30,7 @@ export function Formula({
   tex: string;
   symbols: [string, ReactNode][];
   title?: string;
-  /** "yes": printed on the midterm formula sheet; "no": must be memorized. */
+  /** "yes": printed on the midterm formula sheet; "no": not on it. */
   sheet?: "yes" | "no";
   /** The formula in plain words, shown under it. */
   plain?: ReactNode;
@@ -42,7 +42,7 @@ export function Formula({
           {title}
           {sheet && (
             <span className={`sheet-badge ${sheet}`}>
-              {sheet === "yes" ? "On the formula sheet" : "Not on the sheet: memorize"}
+              {sheet === "yes" ? "On the midterm's sheet" : "Not on the midterm's sheet"}
             </span>
           )}
         </div>

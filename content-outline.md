@@ -142,6 +142,15 @@ Notation (L1 p3): x scalar, **x** vector, **X** matrix, N examples, D features, 
 - p57–63: bias; sample mean unbiased; E[σ̂²_MLE] = (N−1)/N σ²; Bessel; estimator variance (0.20 vs 0.02); MSE = bias² + variance
 - p66–69: exam practice: lazy estimator (E: unbiased, 4); Gaussian fit to 0, 3, 4, 6, 12 (μ 5, σ 4); log-likelihood −4605.2; exponential λ = 1/3
 
+## Lecture 11 (handout-9.pdf) — Mixtures, Bayesian estimation, Parzen windows
+- p3–12: one Gaussian isn't enough; GMM density, π_k constraints (0.62/0.38); parameter count (5 for D = 1, K = 2); LL with a sum inside the log; not convex (722, 1517, 722)
+- p13–24: soft assignments; three coordinate problems; responsibilities (0.0997/0.0605 → 0.62/0.38); mean gradient; soft counts; covariance and π updates; EM (−826, −606, −602, −566)
+- p25–32: K-means as the σ² → 0 limit; crossing groups; scikit-learn (means 1, 6; 0.67, 1; 0.6, 0.4; x = 3 → 0.89/0.11); classification (0/23/77%); sampling; singularity
+- p33–41: prior, posterior (N(2.25, 1)), prediction N(2.25, 5) vs N(3, 4); MAP = J − ln p(θ); λ = 1/σ₀²
+- p42–49: window estimate 2/9; kernels; h = 1.6/0.45/0.06; held-out peak h ≈ 0.36; parametric vs non-parametric
+- p50–56: summary; no free lunch; the final (18 Dec, 19:00–21:00)
+- p57–60: exam practice: copied data (A), KDE fourth sample (C), ll + np.log(prior) (D), uniform prior → μ = 4 (B)
+
 ## Labs 6–8 tutorials (comp432/Labs)
 - Hyperparameter search: train/validate/test loop; manual sweep (U-shaped, log scale); 4 × 4 grid (best lr 0.1, H 512, 3.5%); random search (log-uniform, 16 trials, 3.2%, test 3.8%); parallel coordinates; GridSearchCV / RandomizedSearchCV / PredefinedSplit; 5-fold cross_val_score
 - Vanishing gradients: running products of random factors and matrices; DeepMLP gradient norms (sigmoid ~10⁷ gap, ReLU, batch norm flat, skips); RNN input-gradient norms, GRU/LSTM, forget bias 3

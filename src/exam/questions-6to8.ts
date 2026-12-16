@@ -1,4 +1,4 @@
-// Mock-exam questions for Lectures 6–10 and Labs 6–8, in the midterm's format: five options,
+// Mock-exam questions for Lectures 6–11 and Labs 6–8, in the midterm's format: five options,
 // exactly one correct, no calculator needed. `sample` marks the handouts' own "Exam practice" questions.
 import type { ExamQuestion } from "./questions";
 
@@ -545,6 +545,119 @@ print(np.var(x), torch.var(torch.tensor(x)).item())`,
     ],
     answer: 1,
     explain: r`Coordinate descent: each step is optimal for its own variables, so J never rises; but it can stop in a poor local minimum, which is why we restart (n_init). (E) is wrong: J only falls as K grows.`,
+  },
+  // ---------------------------------------------------------------- Lecture 11
+  {
+    id: "l11-sample-copy", lecture: 11, section: "l11/em", points: 2, sample: true,
+    prompt: r`EM fits a GMM to $N$ samples until it converges: one more iteration would change no parameter. We now copy every sample, so the dataset holds each sample twice ($2N$ samples), and run one more EM iteration from the converged parameters. Which statement is true?`,
+    options: ["No parameter changes", "Each copy gets half of its original's responsibility", r`Every covariance matrix $\boldsymbol\Sigma_k$ halves`, r`Every mixing coefficient $\pi_k$ halves`, r`Every mixing coefficient $\pi_k$ doubles`],
+    answer: 0,
+    explain: r`A copy has the same $\mathbf x$, so the same responsibilities. Every sum over $n$ doubles, including $N_k$ and $N$, and the factors 2 cancel in $\boldsymbol\mu_k$, $\boldsymbol\Sigma_k$ and $\pi_k = N_k/N$.`,
+  },
+  {
+    id: "l11-sample-kde", lecture: 11, section: "l11/parzen", points: 3, sample: true,
+    prompt: r`Parzen windows with a Gaussian kernel of standard deviation $h = 1$ estimate a density from the samples 1, 2 and 6: a bump of height ≈ 0.23 near 1.5 and one of ≈ 0.13 at 6. A fourth sample, $x = 10$, joins them. What does the new estimate look like? (On the slide this was a figure question with five panels.)`,
+    options: [
+      "Old bumps unchanged; a new bump at 10, as high as the old one at 6",
+      "One wide hill over all four samples",
+      "Old bumps shrink to 3/4 of their height; a new bump at 10, as high as the one at 6",
+      "Old bumps unchanged; a new bump at 10, lower than the one at 6",
+      "Old bumps shrink; a new bump at 10, the highest of all",
+    ],
+    answer: 2,
+    explain: r`Each kernel's weight goes from 1/3 to 1/4. The bumps at 6 and 10 hold one sample each, so both have height $\tfrac14\cdot0.40\approx0.10$. If the old bumps stayed unchanged, the total area would exceed 1.`,
+  },
+  {
+    id: "l11-sample-classify", lecture: 11, section: "l11/gmm-practice", points: 3, sample: true,
+    prompt: r`Which expression, put in place of {{...}}, makes {{classify}} return the class with the largest $p(\mathbf x\mid y_k)P(y_k)$ for every test input?`,
+    code: r`import numpy as np
+from sklearn.mixture import GaussianMixture as GMM
+
+def classify(X, y, X_new):                 # labels y in {0, 1}
+    gmms = [GMM(3).fit(X[y == k]) for k in (0, 1)]
+    prior = np.bincount(y) / len(y)        # P(y_k)
+    # ll[n, k] = ln p(x_n | y_k) for test input n
+    ll = np.stack([g.score_samples(X_new) for g in gmms], axis=1)
+    return np.argmax(..., axis=1)`,
+    options: ["ll", "ll + prior", "ll * prior", "ll + np.log(prior)", "np.exp(ll) + prior"],
+    answer: 3,
+    explain: r`The log keeps the order: $\ln\big(p(\mathbf x\mid y_k)P(y_k)\big) = \ln p(\mathbf x\mid y_k) + \ln P(y_k)$. {{ll}} alone ignores the prior.`,
+  },
+  {
+    id: "l11-sample-uniform", lecture: 11, section: "l11/bayesian", points: 4, sample: true,
+    prompt: r`The samples 3, 5 and 10 come i.i.d. from a 1-D Gaussian with unknown mean $\mu$ and known variance $\sigma^2 = 4$. Prior knowledge: $\mu$ lies between 0 and 4, every value equally likely ($p(\mu) = 1/4$ on $[0, 4]$, 0 otherwise). Where does the posterior $p(\mu\mid\mathbf X)$ have its peak?`,
+    options: [r`$\mu = 2$`, r`$\mu = 4$`, r`$\mu = 5$`, r`$\mu = 6$`, r`every $\mu\in[0, 4]$`],
+    answer: 1,
+    explain: r`The likelihood peaks at the sample mean 6, where the prior (and so the posterior) is 0. Inside $[0, 4]$ the prior is constant and the likelihood still rises towards 6, so the peak is at the edge, $\mu = 4$.`,
+  },
+  {
+    id: "l11-resp", lecture: 11, section: "l11/em", points: 3,
+    prompt: r`A 1-D mixture has $\pi_1 = \pi_2 = \tfrac12$, $\mu_1 = 0$, $\mu_2 = 4$ and $\sigma_1^2 = \sigma_2^2 = 2$. What is the responsibility of component 1 for $x = 1$? ($e^2\approx7.4$)`,
+    options: ["0.12", "0.50", "0.75", "0.88", "1.00"],
+    answer: 3,
+    explain: r`Weights and normalizers cancel. Exponents: $-1/4$ and $-9/4$, so the ratio is $e^{2}\approx7.4 : 1$ and the share is $7.4/8.4\approx0.88$. (C) splits by distance instead.`,
+  },
+  {
+    id: "l11-mstep", lecture: 11, section: "l11/em", points: 3,
+    prompt: r`After an E step, component 1 has the responsibilities 1, 1/2, 1/2, 0 for the points 0, 2, 4, 10. What are its new mean and mixing coefficient?`,
+    options: [r`$\mu_1 = 0.75,\ \pi_1 = 0.5$`, r`$\mu_1 = 1.5,\ \pi_1 = 0.5$`, r`$\mu_1 = 2,\ \pi_1 = 0.75$`, r`$\mu_1 = 1.5,\ \pi_1 = 0.25$`, r`$\mu_1 = 4,\ \pi_1 = 0.5$`],
+    answer: 1,
+    explain: r`$N_1 = 2$, so $\mu_1 = (0 + 1 + 2 + 0)/2 = 1.5$ and $\pi_1 = 2/4$. (A) divides by $N = 4$ instead of $N_1$; (E) is the unweighted mean.`,
+  },
+  {
+    id: "l11-params", lecture: 11, section: "l11/gmm", points: 2,
+    prompt: r`How many free parameters does a GMM with $K = 4$ components and full covariance matrices have in $D = 2$ dimensions?`,
+    options: ["20", "23", "24", "27", "28"],
+    answer: 1,
+    explain: r`$(K-1) + KD + K\tfrac{D(D+1)}2 = 3 + 8 + 12 = 23$. 24 forgets that the weights sum to 1; 27 counts each symmetric covariance as 4 numbers.`,
+  },
+  {
+    id: "l11-estep-code", lecture: 11, section: "l11/em", points: 2,
+    prompt: r`{{w}} has shape (N, K), with {{w[n, k]}} $= \pi_k\,\mathcal N(x_n\mid\mu_k,\sigma_k^2)$. Which line computes the responsibilities?`,
+    options: ["g = w / w.sum()", "g = w / w.sum(axis=0, keepdims=True)", "g = w / w.sum(axis=1, keepdims=True)", "g = w / w.sum(axis=1)", "g = (w == w.max(axis=1, keepdims=True))"],
+    answer: 2,
+    explain: r`Each point's row must sum to 1 over the components: sum over axis 1 and keep the shape (N, 1). Without keepdims, the shape (N,) doesn't broadcast against (N, K) as intended. (E) is the hard K-means assignment.`,
+  },
+  {
+    id: "l11-map", lecture: 11, section: "l11/bayesian", points: 3,
+    prompt: r`The samples 2 and 4 come from $\mathcal N(\mu, 1)$. The prior is $p(\mu) = \mathcal N(\mu\mid0, 1)$. What are the maximum-likelihood and the MAP estimates of $\mu$?`,
+    options: ["MLE 3, MAP 3", "MLE 3, MAP 1.5", "MLE 2, MAP 3", "MLE 3, MAP 2", "MLE 3, MAP 0"],
+    answer: 3,
+    explain: r`MLE: $(2+4)/2 = 3$. The prior has the same variance as the data, so it acts like one extra sample at 0: $(0+2+4)/3 = 2$.`,
+  },
+  {
+    id: "l11-prior-width", lecture: 11, section: "l11/bayesian", points: 2,
+    prompt: r`MAP estimation uses the prior $\mathcal N(\boldsymbol\theta\mid\mathbf 0, \sigma_0^2\mathbf I)$. What happens when $\sigma_0^2$ is made much smaller?`,
+    options: ["Weaker regularization; the estimate approaches the MLE", "Stronger regularization; the parameters are pulled towards 0", "Nothing; the prior only affects the evidence", "The parameters grow", "The likelihood changes"],
+    answer: 1,
+    explain: r`It equals an L2 penalty with $\lambda = 1/\sigma_0^2$. A narrow prior means a large λ.`,
+  },
+  {
+    id: "l11-box", lecture: 11, section: "l11/parzen", points: 2,
+    prompt: r`Parzen windows with a box kernel of width $h = 4$ on the samples 1, 2, 3, 8, 9. What is $\hat p(2)$?`,
+    options: ["0.15", "0.20", "0.60", "0.75", "3"],
+    answer: 0,
+    explain: r`The window runs from 0 to 4 and holds 3 samples: $3/(Nh) = 3/(5\cdot4) = 0.15$. (C) forgets to divide by $h$.`,
+  },
+  {
+    id: "l11-width", lecture: 11, section: "l11/parzen", points: 2,
+    prompt: r`As the kernel width $h$ of a Parzen estimate shrinks towards 0, what happens to the log-likelihood?`,
+    options: [
+      "Training and held-out both rise",
+      "Training and held-out both fall",
+      "Training rises without limit; held-out falls",
+      "Training falls; held-out rises",
+      "Neither changes, because the area stays 1",
+    ],
+    answer: 2,
+    explain: r`Every training point sits on its own spike of height $\propto 1/h$. Held-out points fall between the spikes, where the density goes to 0. That is overfitting, so choose h on held-out data.`,
+  },
+  {
+    id: "l11-spike", lecture: 11, section: "l11/gmm-practice", points: 2,
+    prompt: r`EM on a two-component GMM is run from two starts. Run A ends with log-likelihood −9.9 and two broad components. Run B ends with −0.6, and one component has standard deviation $10^{-6}$ on a single point. Which do you keep?`,
+    options: ["B: a higher likelihood is always better", "A: B is a singularity, rewarded only because a density can grow without bound", "B: its variance is smaller, so it is more certain", "Average the parameters of both", "Neither: EM must have decreased the likelihood"],
+    answer: 1,
+    explain: r`The spike's height grows like $1/\sigma$ while the other component covers the remaining points. The likelihood is unbounded, and the fit says nothing about new data.`,
   },
   // ---------------------------------------------------------------- Labs 6–8
   {
