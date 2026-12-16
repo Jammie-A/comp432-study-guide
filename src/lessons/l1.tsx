@@ -1,4 +1,4 @@
-import { Callout, FromLab, Formula, H, M, MB, MathCode, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, FromLab, Formula, H, M, MB, MathCode, Remember, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { LineFitWidget, NegLogWidget, ProbeStepWidget } from "../widgets/l1";
 import { Lecture } from "./types";
@@ -354,6 +354,13 @@ for epoch in range(60):
         print(f"epoch {epoch}: w={w:.2f} b={b:.2f} MSE={mse(w, b):.2f}")
 print(f"final: y_hat = {w:.2f} x + {b:.2f}, MSE = {mse(w, b):.2f}")
 `}
+          />
+          <Remember
+            items={[
+              <>Training means finding the θ that makes the loss on the <strong>training</strong> set as small as possible. The algorithm that does it is the optimizer.</>,
+              <>The naive loop tries every small change of the parameters, moves to the best one, and repeats until none is better.</>,
+              <>With P parameters it has 3<sup>P</sup> − 1 neighbours to evaluate per step: 8 for P = 2, about 3.5 billion for P = 20. Gradient descent avoids this.</>,
+            ]}
           />
           <Slides lecture={1} pages="36–41" />
         </>

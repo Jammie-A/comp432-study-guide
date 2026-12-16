@@ -48,7 +48,6 @@ export const lecture6: Lecture = {
           </p>
           <H>The recurrence</H>
           <Formula
-            sheet="no"
             plain="The new state is a learned function of the current input and the previous state. The state starts at zero."
             tex={t`\mathbf h_t = f(\mathbf x_t, \mathbf h_{t-1};\ \boldsymbol\theta),\qquad \mathbf h_0 = \mathbf 0`}
             symbols={[
@@ -111,7 +110,6 @@ export const lecture6: Lecture = {
           </p>
           <H>The equation, decoded</H>
           <Formula
-            sheet="no"
             title="Vanilla (Elman) RNN"
             plain="Transform the current input linearly, transform the previous state linearly, add them and a bias, and squash the sum with tanh."
             tex={t`\mathbf h_t = \tanh\!\left(\mathbf W^{(\text{in})}\mathbf x_t + \mathbf W^{(\text{hh})}\mathbf h_{t-1} + \mathbf b\right)`}
@@ -204,7 +202,6 @@ torch.allclose(h, h_T[0])              # True: the same loop, in one call
           />
           <H>Counting parameters</H>
           <Formula
-            sheet="no"
             plain="Two weight matrices plus PyTorch's two bias vectors. The count does not depend on the sequence length T or on N."
             tex={t`P_{\text{RNN}} = \underbrace{HD}_{\mathbf W^{(\text{in})}} + \underbrace{H^2}_{\mathbf W^{(\text{hh})}} + \underbrace{2H}_{\text{two biases in PyTorch}}`}
             symbols={[
@@ -343,7 +340,6 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             (the multivariable chain rule adds the paths).
           </p>
           <Formula
-            sheet="no"
             plain="The gradient for the shared parameters is the sum, over all steps, of what that step's copy of the cell contributes."
             tex={t`\nabla_{\boldsymbol\theta}J = \sum_{t=1}^{T}\left(\mathbf J_{\boldsymbol\theta}\mathbf h_t\right)^{\!\top}\nabla_{\mathbf h_t}J`}
             symbols={[
@@ -353,7 +349,6 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           />
           <H>One step back</H>
           <Formula
-            sheet="no"
             plain="Going back one step multiplies the gradient by the tanh slopes and by the transposed recurrent weights."
             tex={t`\nabla_{\mathbf h_{t-1}}J = \left(\mathbf W^{(\text{hh})}\right)^{\!\top}\operatorname{diag}\!\left(1 - \mathbf h_t\odot\mathbf h_t\right)\nabla_{\mathbf h_t}J`}
             symbols={[
@@ -441,7 +436,6 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           </p>
           <H>The idea: put a learned coefficient on each term</H>
           <Formula
-            sheet="no"
             plain="New memory = forget gate times old memory, plus input gate times a candidate. Each gate is a sigmoid, a number between 0 and 1 per entry, computed from the input and the previous state."
             tex={t`\underbrace{\mathbf h_t}_{\text{new memory}} = \underbrace{\mathbf f_t}_{\text{forget}}\odot\underbrace{\mathbf h_{t-1}}_{\text{old memory}} + \underbrace{\mathbf i_t}_{\text{incorporate}}\odot\underbrace{\tanh(\text{affine}(\mathbf h_{t-1}, \mathbf x_t))}_{\text{candidate}}`}
             symbols={[
@@ -472,7 +466,6 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
           </p>
           <LSTMDiagram />
           <Formula
-            sheet="no"
             title="LSTM, one step"
             plain="Four affine maps of (x_t, h_{t−1}): three go through a sigmoid (the gates), one through tanh (the candidate). The memory is updated with the forget and input gates; the state is the output gate times tanh of the memory."
             tex={t`\begin{aligned}
@@ -518,7 +511,6 @@ loss = loss_fn(logits.transpose(1, 2), Y)  # wants (N, K, T)
             candidate. Whatever room you free up by forgetting is exactly the room you write into.
           </p>
           <Formula
-            sheet="no"
             title="GRU, one step"
             plain="Two sigmoid gates from (x_t, h_{t−1}). The reset gate decides how much of the old state the candidate may look at. The update gate mixes old state and candidate: z of the old, 1 − z of the new."
             tex={t`\begin{aligned}

@@ -150,7 +150,6 @@ export const lecture8: Lecture = {
             ]}
           />
           <Formula
-            sheet="no"
             title="The dual problem (hard margin)"
             plain="Find one non-negative number per training point that maximizes their sum minus half a double sum over all pairs, weighted by labels and kernel values, with the labelled multipliers summing to zero."
             tex={t`\max_{\mathbf a}\ \sum_{n=1}^Na_n - \frac12\sum_{n=1}^N\sum_{n'=1}^Na_na_{n'}y_ny_{n'}\,k(\mathbf x_n, \mathbf x_{n'})\quad\text{s.t.}\quad a_n\ge0,\ \ \sum_{n=1}^Na_ny_n = 0`}
@@ -215,7 +214,6 @@ export const lecture8: Lecture = {
             from the D-dimensional inputs, without ever forming <M>{t`\boldsymbol\phi`}</M>.
           </p>
           <Formula
-            sheet="no"
             plain="A kernel is a function of two inputs that equals the dot product of their transformed features, for some transformation φ."
             tex={t`k(\mathbf x, \mathbf x') = \boldsymbol\phi(\mathbf x)^\top\boldsymbol\phi(\mathbf x')`}
             symbols={[
@@ -244,7 +242,6 @@ export const lecture8: Lecture = {
           />
           <H>How many features does a polynomial kernel hide?</H>
           <Formula
-            sheet="no"
             plain="The polynomial kernel of degree d on D inputs equals a dot product of all monomials of degree at most d: there are D + d choose d of them."
             tex={t`k(\mathbf x, \mathbf x') = (\mathbf x^\top\mathbf x' + c)^d\quad\Rightarrow\quad M = \binom{D + d}{d}`}
             symbols={[
@@ -352,7 +349,6 @@ print(np.linalg.eigvalsh(K) >= -1e-9)         # all eigenvalues >= 0: PSD
             ]}
           />
           <Formula
-            sheet="no"
             plain="The score of a new point is a weighted sum of its similarities to the support vectors, plus the bias. Points that aren't support vectors have a_n = 0 and drop out."
             tex={t`z(\mathbf x) = \sum_{n\in S}a_ny_n\,k(\mathbf x_n, \mathbf x) + b,\qquad S = \{n: a_n > 0\}`}
             symbols={[

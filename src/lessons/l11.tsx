@@ -31,7 +31,6 @@ export const lecture11: Lecture = {
             from that component's own Gaussian. We see the sample, but not which component produced it.
           </p>
           <Formula
-            sheet="no"
             title="Gaussian mixture model"
             plain="The density at x is a weighted sum of K bells, each with its own centre, shape and weight."
             tex={t`p(\mathbf x\mid\boldsymbol\theta) = \sum_{k=1}^{K}\pi_k\,\mathcal N(\mathbf x\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)`}
@@ -67,7 +66,6 @@ export const lecture11: Lecture = {
           <H>Why the fit has no closed form</H>
           <p>As in Lecture 10: i.i.d. samples give a product of densities, and the log turns the product into a sum.</p>
           <Formula
-            sheet="no"
             title="Log-likelihood of a GMM"
             plain="For each sample, add up the K weighted bells, take the log, then add over the samples."
             tex={t`\text{LL}(\boldsymbol\theta) = \sum_{n=1}^{N}\ln\Big(\sum_{k=1}^{K}\pi_k\,\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)\Big)`}
@@ -137,7 +135,6 @@ export const lecture11: Lecture = {
             the prior is <M>{t`\pi_k`}</M>, the likelihood is component k's bell at <M>{t`\mathbf x_n`}</M>.
           </p>
           <Formula
-            sheet="no"
             title="Responsibility (E step)"
             plain="Component k's share of the total density at the point: its own weighted bell height, divided by the sum of all weighted bell heights."
             tex={t`\gamma_{n,k} = \frac{\pi_k\,\mathcal N(\mathbf x_n\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)}{\sum_{j=1}^{K}\pi_j\,\mathcal N(\mathbf x_n\mid\boldsymbol\mu_j,\boldsymbol\Sigma_j)}`}
@@ -162,7 +159,6 @@ export const lecture11: Lecture = {
           </p>
           <MB>{t`N_k = \sum_{n=1}^{N}\gamma_{n,k}\qquad\Big(\text{and }\textstyle\sum_k N_k = N\Big)`}</MB>
           <Formula
-            sheet="no"
             title="M-step updates"
             plain="Each component's mean and covariance are weighted averages over all the samples. Its weight is its share of the soft counts."
             tex={t`\boldsymbol\mu_k = \frac{1}{N_k}\sum_n\gamma_{n,k}\mathbf x_n,\qquad \boldsymbol\Sigma_k = \frac{1}{N_k}\sum_n\gamma_{n,k}(\mathbf x_n-\boldsymbol\mu_k)(\mathbf x_n-\boldsymbol\mu_k)^\top,\qquad \pi_k = \frac{N_k}{N}`}
@@ -400,7 +396,6 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
             data.
           </p>
           <Formula
-            sheet="no"
             title="Posterior over the parameters"
             plain="Belief after the data is proportional to how well the parameter explains the data, times how plausible it was beforehand."
             tex={t`p(\boldsymbol\theta\mid\mathbf X) = \frac{p(\mathbf X\mid\boldsymbol\theta)\,p(\boldsymbol\theta)}{p(\mathbf X)},\qquad p(\mathbf X) = \int p(\mathbf X\mid\boldsymbol\theta')\,p(\boldsymbol\theta')\,d\boldsymbol\theta'`}
@@ -438,7 +433,6 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
             plausible each one is:
           </p>
           <Formula
-            sheet="no"
             title="Bayesian prediction"
             plain="Ask every possible parameter setting for its prediction, and average the answers with the posterior as weights."
             tex={t`p(\mathbf x\mid\mathbf X) = \int p(\mathbf x\mid\boldsymbol\theta)\,p(\boldsymbol\theta\mid\mathbf X)\,d\boldsymbol\theta`}
@@ -458,7 +452,6 @@ print(gm.score_samples([[3.0]]))   # ln p(x), not a probability
             estimate. Taking the log and flipping the sign, as for the NLL:
           </p>
           <Formula
-            sheet="no"
             title="MAP estimate"
             plain="The usual loss, plus a penalty for parameters that the prior finds implausible."
             tex={t`\hat{\boldsymbol\theta}_{\text{MAP}} = \arg\max_{\boldsymbol\theta}\,p(\mathbf X\mid\boldsymbol\theta)\,p(\boldsymbol\theta) = \arg\min_{\boldsymbol\theta}\big[J(\boldsymbol\theta) - \ln p(\boldsymbol\theta)\big]`}
@@ -548,7 +541,6 @@ for name, lp in [("likelihood only", log_lik), ("posterior", log_lik + log_prior
             <strong>kernel</strong>.
           </p>
           <Formula
-            sheet="no"
             title="Parzen estimate (KDE)"
             plain="Put one small bump on every data point and average the bumps."
             tex={t`\hat p(x) = \frac1N\sum_{n=1}^{N}k(x, x_n),\qquad k\ge0,\quad\int k(x,x_n)\,dx = 1`}
@@ -669,7 +661,7 @@ for h in (0.03, 0.1, 0.3, 0.5, 1.0, 2.0):
               <li>On <strong>all</strong> lectures, labs and assignments.</li>
               <li>Closed book, on paper, multiple choice, <strong>no calculator</strong>.</li>
               <li>The bonus questions (up to four points) are on <strong>Lectures 1 to 5</strong>.</li>
-              <li>A cheat sheet will be shared on Moodle before the exam. Check what is on it: the labels on this site's formulas describe the midterm's sheet.</li>
+              <li>A cheat sheet will be shared on Moodle before the exam. Check what is on it, so you know which formulas you still have to memorize.</li>
             </ul>
           </Callout>
           <p>

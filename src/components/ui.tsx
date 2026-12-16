@@ -24,29 +24,17 @@ export function Formula({
   tex,
   symbols,
   title,
-  sheet,
   plain,
 }: {
   tex: string;
   symbols: [string, ReactNode][];
   title?: string;
-  /** "yes": printed on the midterm formula sheet; "no": not on it. */
-  sheet?: "yes" | "no";
   /** The formula in plain words, shown under it. */
   plain?: ReactNode;
 }) {
   return (
     <div className="formula">
-      {(title || sheet) && (
-        <div className="formula-title">
-          {title}
-          {sheet && (
-            <span className={`sheet-badge ${sheet}`}>
-              {sheet === "yes" ? "On the midterm's sheet" : "Not on the midterm's sheet"}
-            </span>
-          )}
-        </div>
-      )}
+      {title && <div className="formula-title">{title}</div>}
       <MB>{tex}</MB>
       {plain && (
         <p className="formula-plain">

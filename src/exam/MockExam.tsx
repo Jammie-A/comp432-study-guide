@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { lectures } from "../lessons";
+import { isCourseLecture } from "../pages";
 import { lectureShort } from "../lessons/types";
 import { Rich } from "../quiz/Quiz";
 import { ExamQuestion, FigureId, examPool } from "./questions";
@@ -7,6 +8,7 @@ import { examPool6to8 } from "./questions-6to8";
 import { privateExam } from "../private";
 import { allQuestions } from "../quiz/store";
 import { MCQuestion, QuizItem } from "../quiz/types";
+import { optionOrder, relabel } from "../quiz/order";
 
 // Marks the practice-chapter questions (not a real lecture number).
 const PRACTICE = 30;
@@ -60,10 +62,12 @@ const PLANS: Record<"full" | "quick" | "new" | "midterm", Record<number, number>
 const MINUTES_PER_POINT = 120 / 90;
 
 type Running = { mode: Mode; ids: string[]; answers: Record<string, number>; endsAt: number };
+type Finished = { ids: string[]; answers: Record<string, number>; mode: Mode };
 type Attempt = { date: string; mode: Mode; score: number; max: number; bonus: number };
 
 const CUR_KEY = "comp432-exam-current";
 const HIST_KEY = "comp432-exam-history";
+const LAST_KEY = "comp432-exam-last";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -125,9 +129,10 @@ const letters = ["A", "B", "C", "D", "E"];
 
 export function MockExam() {
   const [running, setRunning] = useState<Running | null>(() => read<Running | null>(CUR_KEY, null));
-  const [finished, setFinished] = useState<{ ids: string[]; answers: Record<string, number>; mode: Mode } | null>(null);
+  const [finished, setFinished] = useState<Finished | null>(null);
   const [history, setHistory] = useState<Attempt[]>(() => read<Attempt[]>(HIST_KEY, []));
   const [now, setNow] = useState(Date.now());
+  const last = read<Finished | null>(LAST_KEY, null);
 
   useEffect(() => {
     if (!running) return;
@@ -168,7 +173,9 @@ export function MockExam() {
     const h = [attempt, ...history].slice(0, 20);
     setHistory(h);
     write(HIST_KEY, h);
-    setFinished({ ids: running.ids, answers: running.answers, mode: running.mode });
+    const f: Finished = { ids: running.ids, answers: running.answers, mode: running.mode };
+    setFinished(f);
+    write(LAST_KEY, f);
     setRunning(null);
     write(CUR_KEY, null);
     window.scrollTo(0, 0);
@@ -219,29 +226,8 @@ export function MockExam() {
 
   return (
     <article>
-      <div className="eyebrow">Practice</div>
       <h1>Mock exam</h1>
-      <p className="summary">Practise under the real exam's rules, then review every answer with its explanation.</p>
-      <div className="callout exam">
-        <div className="callout-label">The exam format (the midterm's, from the Lecture 5 handout)</div>
-        <ul className="tight">
-          <li>The midterm had 31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5. The
-            final: <strong>Friday 18 December, 19:00–21:00</strong>, on all lectures, labs and assignments, with bonus questions (up to 4
-            points) on lectures 1–5. This mock assumes the midterm's question count and penalty.</li>
-          <li>Each question: text, a figure or code, <strong>five options, exactly one correct</strong>. No proofs, no code writing.</li>
-          <li>Closed book, <strong>no calculator</strong>. A point is about a minute of work: 90 minutes of work in a 120-minute slot.</li>
-          <li>Wrong answer: −¼ of the question's points. Blank: 0 (bonus included).</li>
-          <li>The midterm's formula sheet (the final's is announced for Moodle): Lecture 3's summary table, gradient descent, SGD, momentum.</li>
-          <li>Only the scantron sheet is graded: bubble as you go, and skip the row when you skip a question.</li>
-        </ul>
-      </div>
-      <div className="callout intuition">
-        <div className="callout-label">Should you guess?</div>
-        With 5 options and a ¼ penalty, a <strong>blind guess is worth 0 on average</strong>: ⅕·(+1) + ⅘·(−¼) = 0.
-        But if you can rule out <strong>even one</strong> option, guessing among the other 4 gains on average:
-        ¼·(+1) + ¾·(−¼) = +1/16 of the points. Rule out two → +1/6. So: never leave a question blank if you can eliminate
-        anything.
-      </div>
+      <p className="summary">Timed, with the midterm's rules: a wrong answer costs ¼ of the points, a blank costs nothing.</p>
       <div className="exam-modes">
         <button onClick={() => start("full")}>
           <b>Full mock exam</b>
@@ -268,15 +254,35 @@ export function MockExam() {
           <span>20 "what happens if", PyTorch-result and diagnosis questions, ≈ 53 min</span>
         </button>
       </div>
-      <p className="muted">
-        The pool has {examOnly.filter((q) => !q.bonus).length} questions + {examOnly.filter((q) => q.bonus).length} bonus
-        (plus {deepPool.length} deep-understanding questions);
-        each mock draws a new random set. Point values are my estimates of each question's effort (the real exam doesn't
-        publish them in advance), and the answers to the handout examples are my own worked solutions — compare with your lab TA.
+      <details className="rules">
+        <summary>Full exam rules, and when to guess</summary>
+        <ul className="tight">
+          <li>The midterm had 31 questions (90 points) + 2 bonus questions (4 points) on lectures 1–5 and labs 1–5. The
+            final: <strong>Friday 18 December, 19:00–21:00</strong>, on all lectures, labs and assignments, with bonus questions (up to 4
+            points) on lectures 1–5. This mock assumes the midterm's question count and penalty.</li>
+          <li>Each question: text, a figure or code, <strong>five options, exactly one correct</strong>. No proofs, no code writing.</li>
+          <li>Closed book, <strong>no calculator</strong>. A point is about a minute of work: 90 minutes of work in a 120-minute slot.</li>
+          <li>Wrong answer: −¼ of the question's points. Blank: 0 (bonus included).</li>
+          <li>The midterm's formula sheet (the final's is announced for Moodle): Lecture 3's summary table, gradient descent, SGD, momentum.</li>
+          <li>Only the scantron sheet is graded: bubble as you go, and skip the row when you skip a question.</li>
+        </ul>
+        <p>
+        With 5 options and a ¼ penalty, a <strong>blind guess is worth 0 on average</strong>: ⅕·(+1) + ⅘·(−¼) = 0.
+        But if you can rule out <strong>even one</strong> option, guessing among the other 4 gains on average:
+        ¼·(+1) + ¾·(−¼) = +1/16 of the points. Rule out two → +1/6. So: never leave a question blank if you can eliminate
+        anything.
+        </p>
+        <p className="muted">
+          The pool has {examOnly.filter((q) => !q.bonus).length} questions + {examOnly.filter((q) => q.bonus).length} bonus
+          (plus {deepPool.length} deep-understanding questions);
+          each mock draws a new random set. Point values are my estimates of each question's effort (the real exam doesn't
+          publish them in advance), and the answers to the handout examples are my own worked solutions — compare with your lab TA.
       </p>
+      </details>
       {history.length > 0 && (
         <>
           <h3 className="lesson-h">Past attempts</h3>
+          {last && <p><button className="ghost" onClick={() => setFinished(last)}>Open my last results</button></p>}
           <table className="data">
             <thead><tr><th>When</th><th>Mode</th><th>Score</th><th>%</th><th>Bonus</th></tr></thead>
             <tbody>
@@ -291,7 +297,7 @@ export function MockExam() {
               ))}
             </tbody>
           </table>
-          <button className="ghost" onClick={() => { if (confirm("Clear attempt history?")) { setHistory([]); write(HIST_KEY, null); } }}>
+          <button className="ghost" onClick={() => { if (confirm("Clear attempt history?")) { setHistory([]); write(HIST_KEY, null); write(LAST_KEY, null); } }}>
             Clear history
           </button>
         </>
@@ -306,6 +312,8 @@ function fmt(v: number) {
 
 function ExamCard({ q, n, picked, onPick, review }: { q: ExamQuestion; n: number; picked?: number; onPick?: (a: number | undefined) => void; review?: boolean }) {
   const Fig = q.figure ? figures[q.figure] : null;
+  // The handouts' own questions keep the order they have on the slides.
+  const order = q.sample ? q.options.map((_, i) => i) : optionOrder(q.id, q.options.length);
   const state = review ? (picked === undefined ? "blank" : picked === q.answer ? "right" : "wrong") : "";
   return (
     <div className={`qcard exam-card ${state}`}>
@@ -319,15 +327,15 @@ function ExamCard({ q, n, picked, onPick, review }: { q: ExamQuestion; n: number
       {Fig && <div className="exam-figure"><Fig /></div>}
       {q.code && <pre className="qcode">{q.code}</pre>}
       <div className="qoptions">
-        {q.options.map((o, i) => {
+        {order.map((i, pos) => {
           let cls = "qopt";
           if (picked === i) cls += " picked";
           if (review && i === q.answer) cls += " correct";
           if (review && picked === i && i !== q.answer) cls += " incorrect";
           return (
             <button key={i} className={cls} disabled={review} onClick={() => onPick?.(picked === i ? undefined : i)}>
-              <span className={picked === i ? "bubble filled" : "bubble"}>{letters[i]}</span>
-              <span><Rich text={o} /></span>
+              <span className={picked === i ? "bubble filled" : "bubble"}>{letters[pos]}</span>
+              <span><Rich text={q.options[i]} /></span>
             </button>
           );
         })}
@@ -337,7 +345,7 @@ function ExamCard({ q, n, picked, onPick, review }: { q: ExamQuestion; n: number
       )}
       {review && (
         <div className="qexplain">
-          <strong>Answer: {letters[q.answer]}.</strong> <Rich text={q.explain} />{" "}
+          <strong>Answer: {letters[order.indexOf(q.answer)]}.</strong> <Rich text={relabel(q.explain, order)} />{" "}
           <a href={`#/${q.section}`}>Review this section →</a>
         </div>
       )}
@@ -368,12 +376,13 @@ function Results({ qs, answers, mode, onBack }: { qs: ExamQuestion[]; answers: R
           const ls = scoreOf(lq, answers);
           return (
             <div className="stat" key={l.id}>
-              {lectureShort(l)}: <b>{fmt(ls.score)}</b>/{ls.max}
+              <a href={isCourseLecture(l) ? `#/review/${l.id}` : `#/${l.id}/${l.sections[0].id}`}>{lectureShort(l)}</a>: <b>{fmt(ls.score)}</b>/{ls.max}
               <div className="bar"><i style={{ width: `${Math.max(0, (100 * ls.score) / ls.max)}%` }} /></div>
             </div>
           );
         })}
       </div>
+      <p className="muted">Click a lecture to open its review sheet.</p>
       <div className="toggle-row">
         <button className={filter === "missed" ? "" : "off"} onClick={() => setFilter("missed")}>Review wrong & blank</button>
         <button className={filter === "all" ? "" : "off"} onClick={() => setFilter("all")}>Review all</button>

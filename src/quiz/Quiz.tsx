@@ -5,6 +5,7 @@ import { M } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { allQuestions, isClose, parseNumber, questionsFor, recordResult, resetResults, useResults } from "./store";
 import { QuizItem, QuizKind, kindLabel } from "./types";
+import { optionOrder } from "./order";
 
 /** Renders text with $math$ and {{code}} segments. */
 export function Rich({ text }: { text: string }) {
@@ -77,16 +78,16 @@ export function QuestionCard({ q, n, showSource }: { q: QuizItem; n?: number; sh
       {q.code && <pre className="qcode">{q.code}</pre>}
       {q.type === "mc" ? (
         <div className="qoptions">
-          {q.options.map((o, i) => {
+          {optionOrder(q.id, q.options.length).map((i, pos) => {
             let cls = "qopt";
             if (picked === i) cls += " picked";
             if (submitted && i === q.answer) cls += " correct";
             if (submitted && picked === i && i !== q.answer) cls += " incorrect";
             return (
               <button key={i} className={cls} disabled={submitted} onClick={() => setPicked(i)}>
-                <span className="qletter">{String.fromCharCode(65 + i)}</span>
+                <span className="qletter">{String.fromCharCode(65 + pos)}</span>
                 <span>
-                  <Rich text={o} />
+                  <Rich text={q.options[i]} />
                 </span>
               </button>
             );
@@ -155,8 +156,6 @@ export function SectionQuiz({ lecture, section }: { lecture: string; section: st
   );
 }
 
-type Mode = "all" | "todo";
-
 function shuffled<T>(a: T[], seed: number): T[] {
   const out = [...a];
   let s = seed;
@@ -169,83 +168,54 @@ function shuffled<T>(a: T[], seed: number): T[] {
 }
 
 /** The full quiz page with filters and scores. */
-export function QuizPage() {
+export function QuizPage({ start }: { start?: string }) {
   const results = useResults();
-  const [lec, setLec] = useState<string>("all");
+  const [lec, setLec] = useState<string>(lectures.some((l) => l.id === start) ? start! : "all");
   const [kind, setKind] = useState<QuizKind | "all">("all");
-  const [mode, setMode] = useState<Mode>("all");
-  const [seed, setSeed] = useState(0);
-  const [limit, setLimit] = useState(10);
+  const [todo, setTodo] = useState(true);
+  const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 1e6));
 
   // Freeze the "todo" set when filters change, so answering doesn't make cards vanish.
   const list = useMemo(() => {
     let qs = allQuestions.filter((q) => (lec === "all" || q.lecture === lec) && (kind === "all" || q.kind === kind));
-    if (mode === "todo") qs = qs.filter((q) => !results[q.id]);
-    if (seed) qs = shuffled(qs, seed);
-    return limit ? qs.slice(0, limit) : qs;
-  }, [lec, kind, mode, seed, limit]); // results deliberately left out
+    if (todo) qs = qs.filter((q) => !results[q.id]);
+    return shuffled(qs, seed).slice(0, 10);
+  }, [lec, kind, todo, seed]); // results deliberately left out
 
-  const total = allQuestions.length;
-  const right = allQuestions.filter((q) => results[q.id]).length;
+  const inLec = allQuestions.filter((q) => lec === "all" || q.lecture === lec);
+  const right = inLec.filter((q) => results[q.id]).length;
+  const reshuffle = () => {
+    setSeed(1 + Math.floor(Math.random() * 1e6));
+    window.scrollTo(0, 0);
+  };
 
   return (
     <article>
-      <div className="eyebrow">Practice</div>
       <h1>Quiz</h1>
-      <p className="summary">
-        {total} questions on formulas, hand calculations, predicting code output and reasoning about what changes when. Each one links back to the section it tests.
-      </p>
-      <div className="quiz-stats">
-        <div className="stat"><b>{right}</b>/{total} correct overall</div>
-        {lectures.map((l) => {
-          const qs = allQuestions.filter((q) => q.lecture === l.id);
-          const ok = qs.filter((q) => results[q.id]).length;
-          return (
-            <div className="stat" key={l.id}>
-              {lectureShort(l)}: <b>{ok}</b>/{qs.length}
-              <div className="bar"><i style={{ width: `${(100 * ok) / qs.length}%` }} /></div>
-            </div>
-          );
-        })}
-      </div>
       <div className="quiz-filters">
-        <div className="toggle-row">
-          {["all", ...lectures.map((l) => l.id)].map((id) => (
-            <button key={id} className={lec === id ? "" : "off"} onClick={() => setLec(id)}>
-              {id === "all" ? "All" : lectureLabel(lectures.find((l) => l.id === id)!)}
-            </button>
+        <select aria-label="Lecture" value={lec} onChange={(e) => setLec(e.target.value)}>
+          <option value="all">All lectures</option>
+          {lectures.map((l) => (
+            <option key={l.id} value={l.id}>{lectureLabel(l)}: {l.title}</option>
           ))}
-        </div>
-        <div className="toggle-row">
-          {(["all", "formula", "calc", "code", "reason"] as const).map((k) => (
-            <button key={k} className={kind === k ? "" : "off"} onClick={() => setKind(k)}>
-              {k === "all" ? "All types" : kindLabel[k]}
-            </button>
+        </select>
+        <select aria-label="Question type" value={kind} onChange={(e) => setKind(e.target.value as QuizKind | "all")}>
+          <option value="all">All question types</option>
+          {(["formula", "calc", "code", "reason"] as const).map((k) => (
+            <option key={k} value={k}>{kindLabel[k]}</option>
           ))}
-        </div>
-        <div className="toggle-row">
-          <button className={mode === "all" ? "" : "off"} onClick={() => setMode("all")}>All questions</button>
-          <button className={mode === "todo" ? "" : "off"} onClick={() => setMode("todo")}>Not yet correct</button>
-          <button className={limit === 10 ? "" : "off"} onClick={() => setLimit(10)}>10 at a time</button>
-          <button className={limit === 0 ? "" : "off"} onClick={() => setLimit(0)}>Show all</button>
-          <button className="ghost" onClick={() => setSeed(1 + Math.floor(Math.random() * 1e6))}>🔀 Shuffle</button>
-          <button
-            className="ghost"
-            onClick={() => {
-              if (confirm("Clear all your quiz results?")) resetResults();
-            }}
-          >
-            Reset scores
-          </button>
-        </div>
+        </select>
+        <label><input type="checkbox" checked={todo} onChange={(e) => setTodo(e.target.checked)} /> Skip the ones I got right</label>
       </div>
+      <p className="muted">{right} of {inLec.length} answered correctly so far. Ten random questions at a time.</p>
       {list.length === 0 ? (
         <p className="muted">Nothing left here — everything in this filter is answered correctly. 🎉</p>
       ) : (
         list.map((q, i) => <QuestionCard key={`${seed}-${q.id}`} q={q} n={i + 1} showSource />)
       )}
-      {limit > 0 && list.length === limit && (
-        <button className="ghost" onClick={() => setSeed(1 + Math.floor(Math.random() * 1e6))}>Next 10 (new shuffle)</button>
+      {list.length > 0 && <button onClick={reshuffle}>Next 10 questions</button>}
+      {right > 0 && (
+        <button className="ghost reset" onClick={() => { if (confirm("Clear all your quiz results?")) resetResults(); }}>Reset scores</button>
       )}
     </article>
   );

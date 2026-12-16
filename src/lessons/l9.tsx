@@ -115,7 +115,6 @@ def hire(gpa, toefl):
             0 for a pure node and largest when the classes are perfectly mixed.
           </p>
           <Formula
-            sheet="no"
             title="Gini impurity of a node"
             plain="One minus the sum of the squared class fractions. Equivalently: draw two training points from the node at random (with replacement); the impurity is the probability that their classes differ."
             tex={t`I_{\text{Gini}} = 1 - \sum_k P(y = k)^2 = P(y\ne y')`}
@@ -135,7 +134,6 @@ def hire(gpa, toefl):
           />
           <H>Scoring a whole split</H>
           <Formula
-            sheet="no"
             plain="The impurity of a split is the average of its two children's impurities, each weighted by the fraction of the points it receives."
             tex={t`I = \frac{N_L}{N}I_L + \frac{N_R}{N}I_R`}
             symbols={[
@@ -394,7 +392,6 @@ print(tree.predict([[3.6, 75]]))                          # [1]: hire
             leaves out about 37% of the distinct rows (a given row is missed with probability <M>{t`(1 - 1/N)^N\approx e^{-1}`}</M>).
           </Callout>
           <Formula
-            sheet="no"
             title="Random forest"
             plain="Grow R full trees, each on its own bootstrap sample with random feature subsets at every node; predict by majority vote (classification) or by averaging (regression)."
             tex={t`\text{for } r = 1,\dots,R:\ \ \mathcal D_r = \text{bootstrap}(\mathcal D),\ \ \text{tree}_r = \text{grow}(\mathcal D_r);\qquad \hat y(\mathbf x) = \text{majority vote of } \text{tree}_r(\mathbf x)`}
@@ -560,7 +557,6 @@ print(forest.predict([[3.1, 70]]), forest.predict_proba([[3.1, 70]]).round(2))
           </p>
           <H>The algorithm (binary, labels ±1)</H>
           <Formula
-            sheet="no"
             title="AdaBoost"
             plain="Start with equal weights. Each round: train a weak learner on the weighted data, measure its weighted error ε, give it a say α = ln((1 − ε)/ε), multiply the weights of its mistakes by e^α, renormalize. Predict with the sign of the say-weighted vote."
             tex={t`\begin{aligned}

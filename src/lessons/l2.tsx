@@ -187,7 +187,6 @@ print("numerical:", numerical_grad(J, theta))
           <Formula
             plain="New parameters = old parameters minus a small step (η times the gradient): a step downhill on the loss."
             title="Gradient descent update"
-            sheet="yes"
             tex={t`\theta_{t+1} = \theta_t - \eta\, \nabla_\theta J(\theta_t)`}
             symbols={[
               [t`\theta_t`, "parameters after t updates (θ₀ is the random initialization)"],
@@ -433,7 +432,6 @@ for epoch in range(5):
           <Formula
             plain="Keep a running velocity: at each step the old velocity shrinks by the factor ρ and the new gradient pushes it downhill; then the parameters move by the velocity. Consistent directions build up speed, zig-zags cancel out."
             title="Momentum update"
-            sheet="yes"
             tex={t`\mathbf v_{t+1} = \rho\,\mathbf v_t - \eta\,\nabla_\theta J(\theta_t), \qquad \theta_{t+1} = \theta_t + \mathbf v_{t+1}`}
             symbols={[
               [t`\mathbf v`, <>the "velocity": the step we actually take. Starts at <M>{t`\mathbf v_0 = 0`}</M>.</>],
@@ -499,7 +497,6 @@ for t in range(3):
           <Formula
             plain="The full loss is the average of the per-example losses. A minibatch loss averages only B randomly chosen examples, so its gradient is a cheap, noisy estimate of the full gradient."
             title="Minibatch loss and stochastic gradient"
-            sheet="yes"
             tex={t`J_{\mathcal D}(\theta) = \frac1N\sum_{n=1}^N J_n(\theta), \qquad J_{\mathcal B}(\theta) = \frac1B\sum_{n\in\mathcal B} J_n(\theta), \qquad \mathbf g_{\mathcal B} = \nabla_\theta J_{\mathcal B}(\theta) = \frac1B\sum_{n\in\mathcal B}\nabla_\theta J_n(\theta)`}
             symbols={[
               [t`J_n(\theta)`, "loss of a single example n (e.g. (ŷₙ − yₙ)²)"],
@@ -589,7 +586,6 @@ for epoch in range(2):
           <H>Step 1: adaptive step sizes (RMSProp-style)</H>
           <Formula
             plain="Keep a running average of each parameter's squared gradient, and divide that parameter's step by its square root: parameters with large gradients take smaller steps, parameters with small gradients take larger ones."
-            sheet="no"
             tex={t`\mathbf s_{t+1} = \beta_2\,\mathbf s_t + (1-\beta_2)\,\mathbf g_t\odot\mathbf g_t, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\epsilon + \sqrt{\mathbf s_{t+1}}}\odot\mathbf g_t`}
             symbols={[
               [t`\mathbf g_t`, "the (minibatch) gradient at step t"],
@@ -603,7 +599,6 @@ for epoch in range(2):
           <H>Step 2: Adam = momentum + adaptive step sizes</H>
           <Formula
             plain="Momentum (a running average of the gradients: the direction) combined with RMSProp (a running average of the squared gradients: the scale). Step in the averaged direction, scaled separately for each parameter."
-            sheet="no"
             tex={t`\begin{aligned}\mathbf v_{t+1} &= \beta_1\mathbf v_t + (1-\beta_1)\,\mathbf g_t &&\text{(1st moment: direction)}\\ \mathbf s_{t+1} &= \beta_2\mathbf s_t + (1-\beta_2)\,\mathbf g_t\odot\mathbf g_t &&\text{(2nd moment: scale)}\\ \theta_{t+1} &= \theta_t - \frac{\eta}{\epsilon+\sqrt{\mathbf s_{t+1}}}\odot\mathbf v_{t+1}\end{aligned}`}
             symbols={[
               [t`\mathbf v`, "moving average of gradients (like momentum): which way to go"],

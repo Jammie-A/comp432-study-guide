@@ -2,7 +2,7 @@
 
 An interactive study guide for COMP 432, lectures 1–11 and labs 1–8. Each section has a plain-language explanation, every formula's symbols explained (plus the formula in plain words), step-by-step worked examples and derivations, interactive visuals, and runnable Python (NumPy and scikit-learn, via Pyodide in the browser).
 
-It assumes no background in the jargon. A "Start here" chapter decodes the notation and the basic vocabulary; every section lists the terms it uses at the top (click one for its definition); and `#/glossary` has all of them, searchable.
+It assumes no background in the jargon. A "Start here" chapter decodes the notation and the basic vocabulary; every section has a "Look up a word on this page" list at the top; and `#/glossary` has all of them, searchable.
 
 The Labs track teaches the lab code itself. Each page has a table of every function its code uses (what it does, shapes, an example with its result), line-by-line walkthroughs that show the values each line produces, and predict-the-output drills. It starts with the Python you need to read the lab code.
 
@@ -12,7 +12,7 @@ For the exams:
 - **Practice: think it through** (`#/practice/...`): deep-understanding training: what happens if you change a knob, predicting PyTorch results, diagnosing why a result is what it is, short math without a calculator, and topics from beyond the slides (tagged "Beyond the slides"). All PyTorch answers were checked by running the code.
 - **Midterm review** (`#/practice/midterm-review`): every midterm question type that cost the most points, solved step by step.
 - **Mock exam** (`#/exam`) in the midterm's format: five options per question, −¼ for a wrong answer, 0 for a blank, a timer, two bonus questions, and a review with explanations. Modes: the full exam over lectures 1–11, lectures 6–11 only, a quick mix, the original mock midterm (lectures 1–5), the handouts' own example and exam-practice questions, and a deep-understanding mode that draws 20 questions from the practice chapter.
-- Formula boxes are tagged **On the midterm's sheet** or **Not on the midterm's sheet**, following the Lecture 5 handout's description of the booklet. The final's sheet is announced for Moodle.
+- **Review sheets** (`#/review/l1` … `l11`): one short page per lecture, pulled from the lessons' own formulas, exam tips and "What to remember" lists.
 
 ## Run
 

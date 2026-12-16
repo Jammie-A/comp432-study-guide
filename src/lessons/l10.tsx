@@ -117,7 +117,6 @@ export const lecture10: Lecture = {
             is in cluster 2, so r₅,₁ = 0 and r₅,₂ = 1.
           </p>
           <Formula
-            sheet="no"
             title="The K-means objective"
             plain="Add up, over all samples, the squared distance from each sample to the centroid of its own cluster. The r's pick out the one centroid that counts for each sample."
             tex={t`\min_{r,\,\boldsymbol\mu}\ J = \sum_{n=1}^{N}\sum_{k=1}^{K} r_{n,k}\,\|\mathbf x_n - \boldsymbol\mu_k\|^2 \quad\text{s.t.}\quad r_{n,k}\in\{0,1\},\ \sum_{k} r_{n,k} = 1`}
@@ -349,7 +348,6 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
             each class given x:
           </p>
           <Formula
-            sheet="no"
             title="Bayes' rule for classification"
             plain="How probable class k is after seeing x is proportional to how well class k explains x, times how common class k was before seeing x."
             tex={t`\underbrace{P(y_k\mid\mathbf x)}_{\text{posterior}}\ \propto\ \underbrace{p(\mathbf x\mid y_k)}_{\text{likelihood}}\ \underbrace{P(y_k)}_{\text{prior}}`}
@@ -389,7 +387,6 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
             variance, where the histogram needed ten numbers. Then pick the parameters that make the observed data most likely:
           </p>
           <Formula
-            sheet="no"
             title="Maximum likelihood estimation (MLE)"
             plain="Choose the parameters under which the data we actually observed has the highest probability (density)."
             tex={t`\hat{\boldsymbol\theta}_{\text{MLE}} = \arg\max_{\boldsymbol\theta}\ p(\mathbf X\mid\boldsymbol\theta)`}
@@ -435,7 +432,6 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
           </p>
           <H>The 1-D Gaussian</H>
           <Formula
-            sheet="no"
             title="1-D Gaussian (normal) density"
             plain="A bell centred at μ whose width is set by σ². The fraction in front makes the total area 1."
             tex={t`\mathcal N(x\mid\mu,\sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}}\exp\!\Big(-\frac{(x-\mu)^2}{2\sigma^2}\Big)`}
@@ -459,7 +455,6 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
             becomes a vector and the variance becomes a matrix:
           </p>
           <Formula
-            sheet="no"
             title="Multivariate Gaussian"
             plain="The same bell in D dimensions: the squared distance (x − μ)² / σ² becomes (x − μ)ᵀ Σ⁻¹ (x − μ), which measures distance in units of the spread in each direction."
             tex={t`\mathcal N(\mathbf x\mid\boldsymbol\mu,\boldsymbol\Sigma) = \frac{1}{(2\pi)^{D/2}|\boldsymbol\Sigma|^{1/2}}\exp\!\Big(-\tfrac12(\mathbf x-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\mathbf x-\boldsymbol\mu)\Big)`}
@@ -530,7 +525,6 @@ print(km.labels_, km.cluster_centers_.ravel(), km.inertia_, km.predict([[3]]))
             minimization, as usual:
           </p>
           <Formula
-            sheet="no"
             title="Negative log-likelihood (NLL) of a 1-D Gaussian"
             plain="Maximizing the likelihood is the same as minimizing this sum: a penalty ln σ for a wide bell, plus each point's squared distance from μ in units of the variance."
             tex={t`J(\mu,\sigma) = \sum_{n=1}^{N}\Big[\ln\sigma + \frac{(x_n-\mu)^2}{2\sigma^2}\Big]`}
@@ -642,7 +636,6 @@ print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs
             average of these errors:
           </p>
           <Formula
-            sheet="no"
             title="Bias of an estimator"
             plain="How wrong the estimate is on average, averaged over all the data sets we could have drawn."
             tex={t`\operatorname{bias}(\hat{\boldsymbol\theta}_{\mathbf X}) = \mathbb E_{\mathbf X}\big[\hat{\boldsymbol\theta}_{\mathbf X} - \boldsymbol\theta\big] = \mathbb E_{\mathbf X}\big[\hat{\boldsymbol\theta}_{\mathbf X}\big] - \boldsymbol\theta`}
@@ -694,7 +687,6 @@ print(np.prod(p), np.sum(np.log(p)))   # the product underflows, the sum of logs
             combine into the mean squared error of the estimator:
           </p>
           <Formula
-            sheet="no"
             title="Mean squared error of an estimator"
             plain="The average squared distance from the truth is the squared bias plus the variance."
             tex={t`\mathbb E_{\mathbf X}\big[(\hat\theta_{\mathbf X}-\theta)^2\big] = \operatorname{bias}(\hat\theta_{\mathbf X})^2 + \operatorname{var}(\hat\theta_{\mathbf X})`}

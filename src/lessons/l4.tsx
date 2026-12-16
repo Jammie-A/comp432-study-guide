@@ -1,4 +1,4 @@
-import { Callout, FromLab, Formula, H, M, MB, MathCode, Slides, Steps, Table, Think } from "../components/ui";
+import { Callout, FromLab, Formula, H, M, MB, MathCode, Remember, Slides, Steps, Table, Think } from "../components/ui";
 import { PyCell } from "../components/PyCell";
 import { CapacityWidget } from "../widgets/l2";
 import { ActivationWidget, BackpropWidget, NonConvexWidget, PulseWidget } from "../widgets/l4";
@@ -320,6 +320,14 @@ print("tanh      ", np.tanh(z).round(3), " deriv", (1 - np.tanh(z)**2).round(3))
 print("ReLU      ", np.maximum(0, z), "        deriv", (z > 0).astype(float))
 `}
           />
+          <Remember
+            items={[
+              <>Sigmoid: output in (0, 1), <M>{t`\sigma'(z)=\sigma(z)(1-\sigma(z))`}</M>, at most 0.25 (at z = 0).</>,
+              <>Tanh: output in (−1, 1), <M>{t`\tanh'(z)=1-\tanh^2(z)`}</M>, at most 1 (at z = 0).</>,
+              <>ReLU: <M>{t`\max(0,z)`}</M>, derivative 1 for z &gt; 0 and 0 for z &lt; 0.</>,
+              <>Sigmoid and tanh saturate: for large |z| they are flat, the derivative is near 0 and learning stalls. ReLU doesn't saturate for positive z, so it is the default.</>,
+            ]}
+          />
           <Slides lecture={4} pages="30" />
         </>
       ),
@@ -425,6 +433,14 @@ print("numerical:", (J_of(w1, w2 + eps) - J) / eps, (J_of(w1 + eps, w2) - J) / e
             In PyTorch, <code>loss.backward()</code> does exactly this: it records the computation graph in the forward pass and
             runs the backward pass for every supported operation.
           </Callout>
+          <Remember
+            items={[
+              <>Forward pass: compute and store every intermediate value. Backward pass: go from the loss to the input, multiplying local derivatives.</>,
+              <>For <M>{t`h_1=w_1x,\ h_2=w_2h_1,\ J=(h_2-y)^2`}</M>: <M>{t`\partial J/\partial w_2=2(h_2-y)\,h_1`}</M> and <M>{t`\partial J/\partial w_1=2(h_2-y)\,w_2\,x`}</M>.</>,
+              <>With x = 2, y = 4, w₁ = 1, w₂ = 3: h₁ = 2, h₂ = 6, J = 4, and the gradients are 8 for w₂ and 24 for w₁.</>,
+              <>It is efficient because each intermediate derivative is computed once and reused.</>,
+            ]}
+          />
           <Slides lecture={4} pages="47–48, 52" />
         </>
       ),

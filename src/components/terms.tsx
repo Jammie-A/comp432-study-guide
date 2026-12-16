@@ -35,20 +35,20 @@ export function PageTerms({ here }: { here: string }) {
   useLayoutEffect(() => {
     const article = ref.current?.closest("article");
     if (!article) return;
-    // The pager's "← previous / next →" titles name other sections; their terms don't belong to this page.
+    // The lecture title and the "← previous / next →" titles name other sections; their terms don't belong to this page.
     let text = article.innerText;
-    const pager = article.querySelector<HTMLElement>(".pager");
-    if (pager) text = text.replace(pager.innerText, "");
+    for (const el of article.querySelectorAll<HTMLElement>(".eyebrow, .pager")) text = text.replace(el.innerText, "");
     text = text.toLowerCase();
     setFound(glossary.filter((g) => !g.basic && names(g).some((n) => wordRe(n).test(text))));
     setOpen(null);
   }, [here]);
 
-  if (found.length === 0) return <div ref={ref} />;
   const cur = found.find((g) => g.id === open);
   return (
-    <div className="page-terms" ref={ref}>
-      <span className="page-terms-label">Terms on this page:</span>
+    <div ref={ref}>
+      {found.length > 0 && <details className="page-terms-box">
+      <summary>Look up a word on this page</summary>
+      <div className="page-terms">
       {found.map((g) => (
         <button
           key={g.id}
@@ -67,6 +67,8 @@ export function PageTerms({ here }: { here: string }) {
           </a>
         </div>
       )}
+      </div>
+      </details>}
     </div>
   );
 }

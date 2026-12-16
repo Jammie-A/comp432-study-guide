@@ -46,7 +46,6 @@ export const lecture7: Lecture = {
           </p>
           <H>Notation: two changes from Lecture 3</H>
           <Formula
-            sheet="no"
             plain="The same linear score as logistic regression, but the class is just its sign. Labels are −1 and +1, and the bias stays separate from the weights."
             tex={t`z(\mathbf x) = \mathbf w^\top\mathbf x + b,\qquad \hat y = \begin{cases}+1 & z(\mathbf x)\ge 0\\ -1 & z(\mathbf x) < 0\end{cases}`}
             symbols={[
@@ -124,7 +123,6 @@ export const lecture7: Lecture = {
           />
           <H>The signed distance to the boundary</H>
           <Formula
-            sheet="no"
             plain="Divide the score by the length of w: that is how far the point is from the boundary, in the units of x, with a plus sign on the side w points to."
             tex={t`r = \frac{\mathbf w^\top\mathbf x + b}{\|\mathbf w\|} = \frac{z(\mathbf x)}{\|\mathbf w\|}`}
             symbols={[
@@ -173,7 +171,6 @@ export const lecture7: Lecture = {
             equals the distance. So one misclassified point is enough to make the margin negative, which is what we want.
           </p>
           <Formula
-            sheet="no"
             plain="The margin of a boundary is the smallest label-times-distance over the training set: positive only if every point is correctly classified, and then equal to the distance of the nearest one."
             tex={t`\text{margin}(\mathbf w, b) = \min_{n}\ y_n r_n = \min_n\ \frac{y_n(\mathbf w^\top\mathbf x_n + b)}{\|\mathbf w\|}`}
             symbols={[
@@ -277,7 +274,6 @@ export const lecture7: Lecture = {
             same kind of trick as "maximum likelihood = minimum negative log-likelihood" in Lecture 3.)
           </p>
           <Formula
-            sheet="no"
             title="Hard-margin linear SVM"
             plain="Among all lines that put every training point on its correct side with y·z at least 1, take the one with the smallest ‖w‖, which is the one with the largest margin 1/‖w‖."
             tex={t`\mathbf w^\star, b^\star = \arg\min_{\mathbf w, b}\ \frac12\|\mathbf w\|^2\quad\text{s.t.}\quad y_n(\mathbf w^\top\mathbf x_n + b)\ge 1,\quad n = 1,\dots,N`}
@@ -340,7 +336,6 @@ export const lecture7: Lecture = {
           </p>
           <H>Equality constraints: Lagrange's recipe</H>
           <Formula
-            sheet="no"
             plain="Add the constraint times a new unknown a to the objective. At the constrained optimum, all partial derivatives of this new function are zero."
             tex={t`\min_{\boldsymbol\theta} f(\boldsymbol\theta)\ \text{s.t.}\ g(\boldsymbol\theta) = 0\quad\rightsquigarrow\quad L(\boldsymbol\theta, a) = f(\boldsymbol\theta) + a\,g(\boldsymbol\theta)`}
             symbols={[
@@ -408,7 +403,6 @@ export const lecture7: Lecture = {
             slackness.
           </p>
           <Formula
-            sheet="no"
             title="The KKT (Karush–Kuhn–Tucker) conditions"
             plain="At the solution: the Lagrangian's gradient in θ is zero; each constraint is either exactly tight or its multiplier is zero; the constraint holds; the multiplier is not negative."
             tex={t`\begin{aligned}
@@ -613,7 +607,6 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             1, because it has to go below <M>{t`y_nz = 0`}</M>.
           </p>
           <Formula
-            sheet="no"
             plain="Each point gets an allowance ξ_n: how far it falls short of its margin line, measured in units of z. Zero if it is on or beyond its margin line."
             tex={t`\xi_n = \begin{cases}0 & y_nz(\mathbf x_n)\ge1\\ |y_n - z(\mathbf x_n)| = 1 - y_nz(\mathbf x_n) & \text{otherwise}\end{cases}`}
             symbols={[
@@ -623,7 +616,6 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             ]}
           />
           <Formula
-            sheet="no"
             title="Soft-margin linear SVM"
             plain="Make the margin wide (small ‖w‖) while paying C for every unit of slack; each point may miss its margin by its slack."
             tex={t`\min_{\mathbf w, b, \boldsymbol\xi}\ \frac12\|\mathbf w\|^2 + C\sum_{n=1}^N\xi_n\quad\text{s.t.}\quad y_n(\mathbf w^\top\mathbf x_n + b)\ge 1 - \xi_n,\quad\xi_n\ge0`}
@@ -668,7 +660,6 @@ print("margin 1/||w|| =", round(1 / np.linalg.norm(svm.coef_), 3))
             Substituting it removes all the constraints:
           </p>
           <Formula
-            sheet="no"
             plain="An unconstrained objective: C times the hinge loss summed over the points, plus half the squared length of w. Gradient descent can minimize it."
             tex={t`\min_{\mathbf w, b}\ \frac12\|\mathbf w\|^2 + C\sum_n\max\!\left(0,\ 1 - y_nz(\mathbf x_n)\right)`}
             symbols={[

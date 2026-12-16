@@ -135,8 +135,8 @@ print(round(J_loop, 4), round(J_vec, 4))
           <p>
             The lectures use these words from the first slide on, without stopping to define them. Each one is explained below
             with one everyday example: predicting house prices. Harder terms are listed in the{" "}
-            <a href="#/glossary">glossary</a>, and every section shows a "Terms on this page" strip at the top. Click a term in
-            it to see its definition.
+            <a href="#/glossary">glossary</a>, and every section has a "Look up a word on this page" link at the top that opens
+            the definitions of the words it uses.
           </p>
           <H>The whole pipeline in one paragraph</H>
           <p>
